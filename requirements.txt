@@ -1,0 +1,22 @@
+# Direct dependencies (minimum versions).
+# Exact resolved versions for reproducibility are pinned in requirements-lock.txt,
+# generated with:  pip freeze --exclude-editable > requirements-lock.txt
+
+# Numerical core
+numpy>=1.26
+pandas>=2.2
+scipy>=1.13
+
+# Data
+yfinance>=0.2.40
+
+# Visualisation and dashboard
+plotly>=5.22
+streamlit>=1.36
+
+# Research notebooks
+notebook>=7.0
+ipykernel>=6.29
+
+# Testing
+pytest>=8.0

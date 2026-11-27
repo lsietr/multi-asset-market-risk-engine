@@ -1,0 +1,51 @@
+# Default configuration for the Multi-Asset Portfolio Market Risk Engine.
+#
+# Every number used by the engine should trace back to this file (or to an
+# explicit user override in the dashboard), so that results are reproducible.
+# Values marked PROVISIONAL are proposals awaiting a decision in a later phase.
+
+[portfolio]
+initial_value_usd = 1_000_000
+base_currency = "USD"
+# "daily_rebalanced": weights are reset to target every day (constant weights).
+# "buy_and_hold": share quantities are fixed at inception and weights drift.
+rebalancing = "daily_rebalanced"   # PROVISIONAL - decided in Phase 1
+
+[portfolio.weights]
+SPY = 0.40   # US equities (S&P 500)
+IEF = 0.25   # US Treasury bonds, 7-10 year
+VGK = 0.15   # European equities
+GLD = 0.10   # Gold
+EEM = 0.10   # Emerging market equities
+
+[portfolio.asset_names]
+SPY = "US equities"
+IEF = "US Treasury bonds (7-10y)"
+VGK = "European equities"
+GLD = "Gold"
+EEM = "Emerging market equities"
+
+[data]
+provider = "yfinance"
+start_date = "2015-01-01"
+end_date = "latest"            # "latest" = most recent available close
+price_field = "adjusted_close" # split- and dividend-adjusted (total-return proxy)
+cache_dir = "data/raw"
+
+[risk]
+confidence_levels = [0.95, 0.975, 0.99]
+horizon_days = 1
+estimation_window_days = 250   # PROVISIONAL - decided in Phase 2
+
+[backtest]
+rolling_window_days = 250      # PROVISIONAL - decided in Phase 3
+test_significance_level = 0.05
+
+[monte_carlo]
+n_simulations = 100_000        # PROVISIONAL - decided in Phase 5
+random_seed = 42
+
+[synthetic]
+# Synthetic data is ALWAYS labelled as such and never silently substituted
+# for real market data.
+random_seed = 20150101
