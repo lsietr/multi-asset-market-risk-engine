@@ -1,7 +1,7 @@
 # Multi-Asset Portfolio Market Risk Engine
 
-> **Status: Phase 0 — environment and architecture.** No risk results have
-> been computed yet. This README grows as each phase is completed.
+> **Status: Phase 1 complete — data pipeline and portfolio analytics.**
+> VaR, ES, backtesting and stress testing follow in later phases.
 
 An educational, reproducible Python engine that measures, validates and
 communicates the market risk of a hypothetical USD 1,000,000 multi-asset ETF
@@ -75,6 +75,23 @@ For exact reproduction use `pip install -r requirements-lock.txt` instead of
 streamlit run app.py
 ```
 
+## Phase 1 results (Yahoo Finance data, 2015-01-02 to 2026-11-25)
+
+| | Value |
+|---|---:|
+| Portfolio annualised volatility (daily rebalanced) | 11.6% |
+| Weighted average of asset volatilities | 15.3% |
+| Maximum drawdown | 22.1% (Dec 2021 – Oct 2022) |
+| Portfolio excess kurtosis | 12.5 (normal = 0) |
+
+Daily returns are strongly fat-tailed, and the stock–bond correlation moved
+from about −0.4 (2015–2020) to positive values in 2022. Both facts matter
+for the VaR models in Phase 2. Full details are in the
+[development log](docs/development_log.md) and
+`notebooks/01_data_and_portfolio_analytics.ipynb`.
+
+Refresh the data cache with `python -m risk_engine.data --refresh`.
+
 ## Documentation
 
 - [Methodology plan](docs/methodology_plan.md)
@@ -89,7 +106,7 @@ locally. It is **not** redistributed in this repository.
 ## Roadmap
 
 - [x] Phase 0 — Environment and architecture
-- [ ] Phase 1 — Data pipeline and portfolio analytics
+- [x] Phase 1 — Data pipeline and portfolio analytics
 - [ ] Phase 2 — Historical / parametric VaR and Expected Shortfall
 - [ ] Phase 3 — Out-of-sample backtesting and coverage tests
 - [ ] Phase 4 — Stress testing and Streamlit dashboard

@@ -35,7 +35,7 @@ numbers, both as a percentage of portfolio value and in USD
 
 ---
 
-## 2. Positions and rebalancing (OPEN — Phase 1)
+## 2. Positions and rebalancing (DECIDED — Phase 1: daily rebalanced)
 
 Two assumptions need to be stated separately:
 
@@ -215,10 +215,17 @@ nowcast is available, results are labelled "nowcast-based surprises", not
 - Adjusted closes are back-adjusted for dividends and splits. Price *levels*
   change retroactively, but *returns* computed from them are total returns
   and contain no look-ahead.
-- Missing data (**OPEN — Phase 1**): proposed policy is to keep only dates on
-  which all assets have prices, report every dropped date, and never
-  forward-fill returns (forward-filling creates artificial zero returns that
-  understate volatility).
+- Missing data (**DECIDED — Phase 1**): keep only dates on which all assets
+  have prices, report every dropped date, and never forward-fill
+  (forward-filling creates artificial zero returns that understate
+  volatility). Returns are computed *after* alignment, so a dropped date makes
+  the next return span two days for every asset simultaneously.
+- Incomplete sessions (**DECIDED — Phase 1**): for open-ended downloads, a bar
+  dated "today" (New York) is discarded unless the download happened after
+  18:00 New York time, because during market hours the provider reports the
+  live price as the day's close.
+- Large moves and stale prices are flagged for verification, never removed:
+  genuine crash days are precisely what a risk model must see.
 
 ---
 
