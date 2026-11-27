@@ -9,7 +9,7 @@ initial_value_usd = 1_000_000
 base_currency = "USD"
 # "daily_rebalanced": weights are reset to target every day (constant weights).
 # "buy_and_hold": share quantities are fixed at inception and weights drift.
-rebalancing = "daily_rebalanced"   # PROVISIONAL - decided in Phase 1
+rebalancing = "daily_rebalanced"   # Decided in Phase 1 (see development log)
 
 [portfolio.weights]
 SPY = 0.40   # US equities (S&P 500)
@@ -25,12 +25,22 @@ VGK = "European equities"
 GLD = "Gold"
 EEM = "Emerging market equities"
 
+[portfolio.asset_classes]
+SPY = "Equity"
+IEF = "Rates"
+VGK = "Equity"
+GLD = "Commodity"
+EEM = "Equity"
+
 [data]
 provider = "yfinance"
 start_date = "2015-01-01"
 end_date = "latest"            # "latest" = most recent available close
 price_field = "adjusted_close" # split- and dividend-adjusted (total-return proxy)
 cache_dir = "data/raw"
+# Data-quality flags (reported, never used to alter data):
+large_move_threshold = 0.10    # |daily simple return| above this is flagged for verification
+stale_run_threshold = 3        # >= this many consecutive unchanged prices is flagged
 
 [risk]
 confidence_levels = [0.95, 0.975, 0.99]

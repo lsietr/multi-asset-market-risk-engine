@@ -12,7 +12,14 @@ data-quality report from actual downloaded data — nothing here is estimated.*
 | Field | Daily adjusted close (split- and dividend-adjusted) |
 | Requested period | 2015-01-01 to latest available close |
 | Base currency | USD (all five ETFs are USD-denominated; no FX conversion needed) |
-| Actual coverage | *To be reported by the Phase 1 pipeline* |
+| Actual coverage | 2,993 common trading dates, 2015-01-02 to 2026-11-25 (download of 2026-11-27; the 2026-11-27 half-day bar was excluded by the incomplete-session rule). No missing, duplicate or non-positive prices. |
+
+### Data-quality findings (Phase 1 run)
+
+| Finding | Assessment | Action |
+|---|---|---|
+| 8 daily moves larger than 10% (VGK 2016-06-24; VGK, EEM 2020-03-12; SPY, VGK, EEM 2020-03-16; SPY 2025-04-09; GLD 2026-01-30) | Dates coincide with widely reported market events (UK EU-referendum result, COVID-19 sell-off, April 2025 tariff-pause rally, January 2026 precious-metals sell-off). The GLD figure was cross-checked against news coverage, which reports a record one-day fall but differs on its exact size (≈ −9% spot gold; −12% to −13% reported for GLD). | Kept |
+| IEF adjusted close unchanged for 3 sessions (2020-09-21 to 2020-09-23) | Implausible for a Treasury ETF; likely a provider data issue. Not independently verified. Two zero returns out of 2,992. | Kept and disclosed; impact on volatility negligible |
 
 ### Licensing and redistribution
 
@@ -23,6 +30,8 @@ data-quality report from actual downloaded data — nothing here is estimated.*
   **excluded from Git** (see `.gitignore`). Anyone reproducing the results
   downloads the data themselves.
 - Only results derived by our own code (statistics, charts) are published.
+- Notebooks are committed **without outputs**, because interactive chart
+  outputs embed the full underlying series. A test enforces this.
 
 ### Known limitations
 
