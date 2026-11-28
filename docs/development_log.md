@@ -216,3 +216,62 @@ network.
 - Backtest window = estimation window (250 days, 500 as sensitivity).
 - Models backtested: historical and Gaussian (zero mean), at 95 / 97.5 / 99%.
 - Test significance level 5% (configured).
+
+---
+
+## 2026-11-28 — Phase 3: out-of-sample backtesting and model validation
+
+### Decisions
+
+- **[Mentor]** Backtest window = estimation window (250 days; 500 sensitivity),
+  following the owner's Phase 2 decision.
+- **[Mentor]** Forecasts call the *same* VaR functions as spot risk, so the
+  backtested estimator is the reported estimator.
+- **[Mentor]** Exception = realised loss strictly greater than forecast VaR.
+- **[Mentor]** Tests: Kupiec POF (chi2, 1 df), Christoffersen independence
+  (chi2, 1 df), conditional coverage (sum, chi2, 2 df), 5% significance.
+  0 log 0 = 0 via `scipy.special.xlogy` for zero / all exceptions and empty
+  transition counts.
+- **[Mentor]** Basel traffic light derived from the binomial CDF (95% and
+  99.99% thresholds), verified to reproduce green 0–4 / yellow 5–9 / red 10+.
+
+### Look-ahead safeguards (tested)
+
+- Forecast at position t uses positions t-W..t-1 only; first forecast date is
+  the (W+1)-th return.
+- Perturbing R_t and all later returns leaves every forecast up to and
+  including t unchanged.
+
+### Results (2,742 forecasts, 2015-12-31 to 2026-11-25, 250-day window)
+
+| Model | alpha | Expected | Observed | Kupiec p | Christoffersen p |
+|---|---|---:|---:|---:|---:|
+| Historical | 95% | 137.1 | 146 | 0.44 | 0.14 |
+| Historical | 97.5% | 68.6 | 85 | 0.052 | 0.0003 |
+| Historical | 99% | 27.4 | 32 | 0.39 | 0.0004 |
+| Gaussian (zero mean) | 95% | 137.1 | 136 | 0.92 | 0.023 |
+| Gaussian (zero mean) | 97.5% | 68.6 | 91 | 0.009 | 0.0008 |
+| Gaussian (zero mean) | 99% | 27.4 | 60 | < 0.0001 | 0.002 |
+
+- Gaussian 99% VaR: coverage decisively rejected (2.19% exception rate); red
+  zone on 21.7% of days; up to 15 exceptions in 250 days (Sept 2022).
+- Historical 99% VaR: coverage not rejected, but exceptions cluster (7 in
+  2020, 9 in 2022); yellow zone on 23.1% of days, never red.
+- Largest breach: 2020-03-12, loss 6.91% vs historical VaR 2.38% / Gaussian
+  VaR 1.59%.
+- 500-day window: historical 99% coverage rejected (37 vs 24.9, p = 0.023):
+  slower adaptation worsens performance.
+
+### Tests
+
+`pytest`: **157 passed** (22 new backtesting tests incl. hand-computed
+likelihoods, edge cases and a simulated correct-model check).
+
+### Limitations
+
+- Asymptotic chi2 approximations are rough with few exceptions; no exact or
+  bootstrap p-values yet.
+- Christoffersen test only detects first-order (day-to-day) clustering.
+- Overlapping rolling windows make yearly counts dependent.
+- Candidate remediation (not implemented): volatility-scaled / filtered
+  historical simulation, EWMA volatility.
