@@ -1,7 +1,7 @@
 # Multi-Asset Portfolio Market Risk Engine
 
-> **Status: Phase 4 complete — stress testing and Streamlit dashboard.**
-> Monte Carlo VaR and risk attribution follow in Phase 5.
+> **Status: Phase 5 complete — Monte Carlo VaR, fat tails, risk attribution and an
+> exploratory CPI study.** The research report and publication follow in Phase 6.
 
 An educational, reproducible Python engine that measures, validates and
 communicates the market risk of a hypothetical USD 1,000,000 multi-asset ETF
@@ -37,20 +37,22 @@ src/risk_engine/
     data.py          download, cache, clean, align prices -> returns
     synthetic.py     labelled synthetic data for offline tests
     portfolio.py     returns, P&L, volatility, covariance, drawdown
-    var.py           historical / parametric / Monte Carlo VaR
+    var.py           historical / Gaussian / Student-t VaR
+    monte_carlo.py   Cholesky simulation, Student-t fit, MC VaR/ES, rolling forecasts
     expected_shortfall.py
     backtesting.py   rolling forecasts, Kupiec, Christoffersen
     stress.py        historical + hypothetical scenarios
-    attribution.py   marginal / component risk contributions
-    macro.py         exploratory inflation-announcement analysis
+    attribution.py   Euler marginal / component risk contributions
+    macro.py         exploratory CPI release-day analysis
     plotting.py      Plotly figures shared by notebooks + dashboard
 app.py               Streamlit entry point (sidebar inputs, navigation)
 dashboard/
     analysis.py      every dashboard number, computed without Streamlit
-    views.py         the four pages (presentation only, no maths)
+    views.py         the six pages (presentation only, no maths)
 notebooks/           methodology explanations
 tests/               pytest suite
 docs/                methodology plan, data sources, development log
+data/reference/      public-domain reference data (BLS CPI release dates)
 reports/             research report and figures
 ```
 
@@ -79,15 +81,18 @@ python -m risk_engine.data      # first run only: download and cache prices
 streamlit run app.py
 ```
 
-Pages: **Executive overview** (headline VaR/ES, drawdown, allocation, data
-quality), **Risk analytics** (VaR/ES by method and level, loss distribution,
-order-statistic confidence interval, volatility, correlations), **Backtesting**
-(forecasts vs losses, Kupiec/Christoffersen, Basel zones) and **Stress
-testing** (all scenarios, asset-level P&L, historical paths, a custom-scenario
-builder). Weights, portfolio value, confidence levels, windows and
-rebalancing are set in the sidebar and validated; invalid inputs stop the app
-with a message, and weights are never silently re-normalised. Choosing
-synthetic data puts a SYNTHETIC banner on every page.
+Pages: **Executive overview** (headline VaR/ES, drawdown, capital vs risk by
+asset class, data quality), **Risk analytics** (VaR/ES by method and level,
+Student-t and Monte Carlo comparison, loss distribution, order-statistic
+confidence interval, volatility, correlations), **Backtesting** (historical,
+Gaussian and Student-t forecasts vs losses, Kupiec/Christoffersen, Basel
+zones), **Stress testing** (all scenarios, asset-level P&L, historical paths,
+custom-scenario builder), **Risk attribution** (Euler contributions with
+reconciliation) and **Macro: CPI releases** (exploratory). Weights, portfolio
+value, confidence levels, windows and rebalancing are set in the sidebar and
+validated; invalid inputs stop the app with a message, and weights are never
+silently re-normalised. Choosing synthetic data puts a SYNTHETIC banner on
+every page.
 
 ## Phase 1 results (Yahoo Finance data, 2015-01-02 to 2026-11-25)
 
@@ -145,6 +150,29 @@ alongside equities in 2022, the worst scenario for this portfolio. Rate shocks
 reach the bond ETF only through the issuer's published duration and
 convexity (as of 2026-11-25). See `notebooks/04_stress_testing.ipynb`.
 
+## Phase 5 results (data to 2026-11-25)
+
+| 99% VaR model (backtest, 2,742 days) | Exceptions (27.4 expected) | Kupiec p |
+|---|---:|---:|
+| Historical simulation | 32 | 0.39 |
+| Gaussian | 60 | < 0.0001 |
+| Student-t (nu re-estimated daily, median 8.2) | 47 | 0.0006 |
+
+Fat tails reduce, but do not remove, the Gaussian model's failure:
+volatility that changes over time is the bigger problem. Monte Carlo
+estimates match the closed forms within simulation error.
+
+| Last 250 days | SPY | IEF | VGK | GLD | EEM |
+|---|---:|---:|---:|---:|---:|
+| Capital | 40% | 25% | 15% | 10% | 10% |
+| Share of volatility (Euler) | 43% | 4% | 18% | 15% | 20% |
+| Share of historical ES 97.5% | 45% | 2% | 17% | 14% | 23% |
+
+Exploratory: on US CPI release days, IEF's absolute daily moves were about
+1.3 times those on other days, concentrated in 2021–2026 and robust to a
+month-matched placebo test; no consensus or surprise data are used and no
+causal claim is made. See notebooks 05 and 06.
+
 ## Documentation
 
 - [Methodology plan](docs/methodology_plan.md)
@@ -154,7 +182,9 @@ convexity (as of 2026-11-25). See `notebooks/04_stress_testing.ipynb`.
 ## Data
 
 Market data is downloaded from Yahoo Finance via `yfinance` and cached
-locally. It is **not** redistributed in this repository.
+locally. It is **not** redistributed in this repository. The only committed
+data are our own synthetic series and the public-domain BLS CPI release
+dates in `data/reference/`.
 
 ## Roadmap
 
@@ -163,5 +193,5 @@ locally. It is **not** redistributed in this repository.
 - [x] Phase 2 — Historical / parametric VaR and Expected Shortfall
 - [x] Phase 3 — Out-of-sample backtesting and coverage tests
 - [x] Phase 4 — Stress testing and Streamlit dashboard
-- [ ] Phase 5 — Monte Carlo VaR, risk attribution, macro extension
+- [x] Phase 5 — Monte Carlo VaR, risk attribution, macro extension
 - [ ] Phase 6 — Research report and publication

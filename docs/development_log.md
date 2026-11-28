@@ -361,3 +361,90 @@ real data). Notebook 04 executed end to end without errors.
 - Parallel-shift rate mapping only; ignores curve twists, carry and the
   change in duration as yields move. Published duration must be refreshed.
 - No reverse stress test (which scenario produces a given loss?) yet.
+
+---
+
+## 2026-11-28 — Phase 5: Monte Carlo VaR, fat tails, risk attribution and CPI release days
+
+### Decisions
+
+- **[Owner]** Accepted: (1) Gaussian Monte Carlo (Cholesky, 100,000 draws,
+  fixed seed, standard errors, convergence to closed forms) plus a
+  multivariate Student-t with nu by maximum likelihood, both backtested;
+  (2) Euler attribution for volatility, Gaussian/t VaR and ES (closed forms)
+  and historical ES (tail-scenario average); (3) CPI release days vs other
+  days with public BLS dates and no consensus; nowcast surprise only if a
+  public archive could be confirmed.
+- **[Mentor]** nu estimated with location 0 and covariance fixed at the
+  sample covariance (profile likelihood), bounded to [2.1, 500].
+- **[Mentor]** Monte Carlo standard error by batch means (20 batches).
+  Guard added after the first convergence run: each batch must contain at
+  least 10 tail draws (20,000 simulations at 99%), because with 100-draw
+  batches the standard error was unreliable (an estimate 3 standard errors
+  from the closed form at 2,000 simulations).
+- **[Mentor]** Student-t backtested only for daily-rebalanced weights
+  (its forecasts use constant weights).
+- **[Mentor]** CPI: release dates taken from BLS archive file names and
+  spot-checked against three embargo lines; Good Friday releases (2017,
+  2020) rolled to the next trading day rather than dropped; exploratory
+  split at 2021-01-01; month-matched placebo test added because volatility
+  clustering invalidates the independence behind the standard tests.
+- **[Mentor]** Cleveland Fed nowcast surprise not used: no documented public
+  archive of historical nowcasts found (the accepted design made it
+  conditional on that).
+
+### Verification
+
+- Student-t ES closed form equals numerical integration of the t quantile
+  function (relative error < 1e-8); nu -> infinity recovers the Gaussian.
+- Profile log-likelihood equals `scipy.stats.multivariate_t` to 1e-10;
+  simulated nu = 4 and 8 recovered within 15%.
+- Monte Carlo vs closed form over 300 independent seeds: Gaussian 95% VaR
+  mean error z = +0.71, estimated SE 5.23e-5 vs actual error s.d. 5.27e-5;
+  Student-t 99% z = +0.13, SE 1.58e-4 vs 1.64e-4. No bias; calibrated SEs.
+- Euler contributions reconcile to 1e-17 and match finite differences.
+
+### Results (data to 2026-11-25)
+
+- Estimation-window nu = 5.9 (full sample 4.6). 99% one-day VaR: Gaussian
+  1.85%, Student-t 2.05%; 97.5% ES: Gaussian 1.86%, Student-t 2.12%,
+  historical 2.15%.
+- Backtest at 99% (2,742 days; 27.4 expected): historical 32, Gaussian 60,
+  Student-t 47 (Kupiec p = 0.0006, Christoffersen p = 0.009), Monte Carlo
+  Gaussian 59, Monte Carlo t 45. At 97.5% the t is no better than the
+  Gaussian (92 vs 91). Fat tails help at 99%, but time-varying volatility is
+  the main failure.
+- Attribution, last 250 days (share of volatility / of historical ES 97.5%):
+  SPY 43% / 45%, IEF 4% / 2%, VGK 18% / 17%, GLD 15% / 14%, EEM 20% / 23%,
+  against capital 40/25/15/10/10. Full sample: IEF 0.9% of volatility and
+  -0.8% of historical ES. Rolling: IEF's share was negative in most years to
+  2020 and 8-11% in 2023-24.
+- CPI release days (142): IEF mean |R| 1.28x other days (Welch p = 0.004,
+  Brown-Forsythe p < 0.001, placebo p = 0.0005), driven by 2021-2026 (1.37x,
+  placebo p = 0.0005) not 2015-2020 (1.15x, placebo p = 0.08). Portfolio,
+  SPY and VGK about 1.2-1.3x from 2021 only (placebo p 0.006-0.03); gold and
+  EEM no difference.
+
+### Tests
+
+`pytest`: **308 passed** (34 Monte Carlo / Student-t, 16 attribution, 15
+macro, plus new plotting and dashboard tests including both new pages on the
+cached real data). Notebooks 05 and 06 executed end to end without errors.
+
+### Issues encountered
+
+- Command-line requests to BLS and FRED hung (likely bot protection); the
+  public archive page was read in a browser instead.
+- A perfectly collinear covariance matrix passed `numpy.linalg.cholesky`
+  through rounding; an explicit eigenvalue check now rejects it.
+- Notebook 05 wording initially overstated the convergence ("error halves");
+  ratios scatter around 2 and the text now says so.
+
+### Limitations
+
+- Constant-parameter models on a 250-day window cannot capture volatility
+  clustering; EWMA/GARCH-filtered models are the natural next extension.
+- Euler contributions are local; historical ES contributions rest on about
+  six tail days.
+- CPI study: no surprise measure, dependence and multiple testing,
+  confounding news; exploratory association only.

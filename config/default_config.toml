@@ -141,8 +141,19 @@ sources = [
 ]
 
 [monte_carlo]
-n_simulations = 100_000        # PROVISIONAL - decided in Phase 5
+# Decided in Phase 5 (owner approved): Gaussian primary, multivariate Student-t
+# sensitivity (nu by maximum likelihood), zero mean, window covariance.
+n_simulations = 100_000
 random_seed = 42
+n_batches = 20                 # batch means for the Monte Carlo standard error
+backtest_simulations = 10_000  # per forecast day in the Monte Carlo backtest (notebook 05)
+
+[macro]
+# Decided in Phase 5 (owner approved): CPI release days vs other days; no
+# consensus or surprise measure. Exploratory, no causal claims.
+cpi_release_dates = "data/reference/us_cpi_release_dates.csv"   # BLS, public domain
+regime_split = "2021-01-01"    # exploratory calendar split: before / from the 2021 inflation surge
+event_window_days = 5
 
 [synthetic]
 # Synthetic data is ALWAYS labelled as such and never silently substituted

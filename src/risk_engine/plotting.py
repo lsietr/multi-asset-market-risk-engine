@@ -46,7 +46,8 @@ FONT = "system-ui, -apple-system, 'Segoe UI', sans-serif"
 
 #: Fixed slot per entity, so a filter never repaints the survivors.
 ASSET_ORDER = ("SPY", "IEF", "VGK", "GLD", "EEM")
-MODEL_ORDER = ("Historical", "Gaussian (zero mean)", "Gaussian (with mean)")
+MODEL_ORDER = ("Historical", "Gaussian (zero mean)", "Student-t (zero mean)", "Gaussian (with mean)",
+               "Monte Carlo (Gaussian)", "Monte Carlo (Student-t)")
 
 
 def _theme(mode: str) -> dict:
@@ -357,3 +358,73 @@ def historical_paths_chart(results: Sequence[StressResult], *, source: str, mode
     return style(fig, title="Historical scenarios replayed on today's portfolio (static positions)",
                  source=source, x_title="Trading days since the scenario start",
                  y_title="Change in portfolio value (%)", mode=mode, hovermode="closest")
+
+
+# ---------------------------------------------------------------------------
+# Phase 5: attribution, Monte Carlo, CPI release days
+# ---------------------------------------------------------------------------
+
+def risk_contribution_chart(shares: pd.DataFrame, *, source: str, mode: str = "light",
+                            title: str = "Share of capital vs share of risk") -> go.Figure:
+    """Grouped bars per asset: capital weight (grey reference) and each measure's % contribution.
+
+    ``shares`` is :func:`risk_engine.attribution.capital_vs_risk` output (fractions).
+    """
+    t = _theme(mode)
+    fig = go.Figure()
+    assets = list(shares.index)[::-1]
+    for i, col in enumerate(shares.columns):
+        color = t["muted"] if col == "capital" else t["series"][(i - 1) % len(t["series"])]
+        fig.add_bar(x=100 * shares.loc[assets, col], y=assets, orientation="h",
+                    name="Capital (weight)" if col == "capital" else f"{col} contribution",
+                    marker=dict(color=color, cornerradius=3),
+                    hovertemplate=f"%{{y}} · {col}: %{{x:.1f}}%<extra></extra>")
+    fig.update_layout(barmode="group", bargap=0.3, bargroupgap=0.08)
+    fig.update_xaxes(zeroline=True, zerolinecolor=t["axis"])
+    return style(fig, title=title, source=source, x_title="Share of total (%)", y_title="Asset",
+                 mode=mode, hovermode="closest", height=120 + 70 * len(assets))
+
+
+def mc_convergence_chart(estimates: pd.DataFrame, closed_form: float, *, label: str, source: str,
+                         mode: str = "light") -> go.Figure:
+    """Monte Carlo estimate against the number of simulations, with a +/- 2 standard-error band.
+
+    ``estimates`` is indexed by n_sims with columns ``estimate`` and ``se`` (fractions).
+    """
+    t = _theme(mode)
+    n = estimates.index.to_numpy()
+    est, se = 100 * estimates["estimate"], 100 * estimates["se"]
+    fig = go.Figure()
+    fig.add_scatter(x=np.r_[n, n[::-1]], y=np.r_[est + 2 * se, (est - 2 * se)[::-1]], fill="toself",
+                    fillcolor=_rgba(t["series"][0], 0.12), line=dict(width=0), name="± 2 standard errors",
+                    hoverinfo="skip")
+    fig.add_scatter(x=n, y=est, mode="lines+markers", name="Monte Carlo estimate",
+                    line=dict(color=t["series"][0], width=2), marker=dict(size=8, line=dict(color=t["surface"], width=2)),
+                    hovertemplate="%{x:,} simulations: %{y:.4f}%<extra></extra>")
+    fig.add_hline(y=100 * closed_form, line=dict(color=t["ink"], width=1.5, dash="dot"))
+    fig.add_annotation(x=1, xref="paper", y=100 * closed_form, text=f"Closed form {closed_form:.4%}",
+                       showarrow=False, xanchor="right", yanchor="bottom", font=dict(color=t["ink2"]))
+    fig.update_xaxes(type="log")
+    return style(fig, title=f"Monte Carlo convergence: {label}", source=source,
+                 x_title="Number of simulations (log scale)", y_title="Estimate (% of portfolio value)",
+                 mode=mode, hovermode="closest")
+
+
+def event_profile_chart(profile: pd.DataFrame, *, series: str, source: str, mode: str = "light") -> go.Figure:
+    """Mean absolute return by trading day relative to CPI releases; day 0 emphasised."""
+    t = _theme(mode)
+    colors = [t["series"][0] if k == 0 else _rgba(t["series"][0], 0.35) for k in profile.index]
+    fig = go.Figure(go.Bar(
+        x=profile.index, y=100 * profile["mean_abs_return"], marker=dict(color=colors, cornerradius=3),
+        customdata=profile["n_events"], name="Mean absolute return",
+        hovertemplate="Day %{x:+d}: %{y:.3f}% (%{customdata} releases)<extra></extra>",
+    ))
+    base = 100 * float(profile["baseline"].iloc[0])
+    fig.add_hline(y=base, line=dict(color=t["ink"], width=1.5, dash="dot"))
+    fig.add_annotation(x=1, xref="paper", y=base, text=f"All-day average {base:.3f}%", showarrow=False,
+                       xanchor="right", yanchor="bottom", font=dict(color=t["ink2"]), bgcolor=t["surface"])
+    fig.update_xaxes(tickmode="linear", dtick=1)
+    fig.update_layout(bargap=0.35)
+    return style(fig, title=f"{series}: mean absolute daily return around CPI releases", source=source,
+                 x_title="Trading days relative to the release (0 = release day)",
+                 y_title="Mean absolute return (%)", mode=mode, hovermode="closest", showlegend=False)

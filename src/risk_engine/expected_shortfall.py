@@ -27,6 +27,12 @@ Parametric Gaussian
     ES_alpha = -mu + sigma * phi(z_alpha) / (1 - alpha),
 obtained by integrating the normal quantile function (or, equivalently, from
 E[Z | Z > z] = phi(z) / (1 - Phi(z)) for a standard normal Z).
+
+Parametric Student-t (Phase 5)
+------------------------------
+For R = mu + s * T, T ~ t_nu, with q = t_nu^{-1}(alpha) and g_nu the t density,
+    ES_alpha = -mu + s * g_nu(q) * (nu + q^2) / ((nu - 1) * (1 - alpha))
+(McNeil, Frey and Embrechts, 2015). It tends to the Gaussian formula as nu -> inf.
 """
 
 from __future__ import annotations
@@ -41,6 +47,7 @@ from risk_engine.config import validate_confidence_level
 from risk_engine.exceptions import ConfigError
 from risk_engine.var import (
     _check_sample,
+    _check_t,
     estimate_moments,
     losses_from_returns,
     tail_rank,
@@ -74,3 +81,11 @@ def parametric_es(
     """Gaussian ES with moments estimated from ``returns`` (zero mean by default)."""
     mu, sigma = estimate_moments(returns, include_mean)
     return gaussian_es(mu, sigma, alpha)
+
+
+def student_t_es(mu: float, scale: float, nu: float, alpha: float) -> float:
+    """ES of L = -R when R = mu + scale * T, T ~ t_nu (see module docstring)."""
+    alpha = validate_confidence_level(alpha)
+    _check_t(mu, scale, nu)
+    q = stats.t.ppf(alpha, nu)
+    return float(-mu + scale * stats.t.pdf(q, nu) * (nu + q * q) / ((nu - 1.0) * (1.0 - alpha)))
