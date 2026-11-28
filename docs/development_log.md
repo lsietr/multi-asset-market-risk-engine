@@ -275,3 +275,89 @@ likelihoods, edge cases and a simulated correct-model check).
 - Overlapping rolling windows make yearly counts dependent.
 - Candidate remediation (not implemented): volatility-scaled / filtered
   historical simulation, EWMA volatility.
+
+---
+
+## 2026-11-28 — Phase 4: stress testing and dashboard
+
+### Decisions
+
+- **[Owner]** Accepted the recommended design: (1) rate shocks reach IEF only
+  through a duration–convexity mapping with the issuer's published, dated
+  figures; (2) hypothetical scenarios are transparent, adjustable,
+  instantaneous shock vectors labelled as assumptions; (3) historical
+  scenarios replay fixed windows on today's weights with static positions,
+  reporting compounded asset returns, portfolio loss and the worst drawdown
+  inside the window; (4) four Streamlit pages with a synthetic-data banner;
+  macro page deferred to Phase 5.
+- **[Mentor]** Convexity units: iShares displays 0.56; interpreted as the
+  market convention $C/100$, so $C = 56$. Verified rather than assumed: a
+  bullet bond with the fund's average maturity, coupon and yield has modified
+  duration 6.79 (matches the published 6.79) and convexity 54.9.
+- **[Mentor]** Event windows taken from close to close; start dates that are
+  not trading days snap to the previous close. Dates sourced (see
+  `docs/data_sources.md`) and confirmed in our SPY series.
+- **[Mentor]** Default hypothetical shock sizes (−20% equities, +100 bp,
+  +150 bp with equities −10% and gold +10%, gold −20%, combined) are
+  round, illustrative assumptions, not calibrated. The inflation scenario's
+  gold direction is flagged as uncertain (GLD returned −0.8% in 2022).
+- **[Mentor]** Historical scenarios disabled on synthetic data.
+- **[Mentor]** Dashboard: all computation in `dashboard/analysis.py` (no
+  Streamlit), rendering in `dashboard/views.py`; nothing is downloaded unless
+  the user presses *Download latest prices*. Charts use a colour palette
+  validated for colour-vision deficiency; every chart has a title, axis
+  titles with units and a source line, enforced by `plotting.style`.
+
+### Results (USD 1,000,000; data to 2026-11-25)
+
+| Scenario | Portfolio return | P&L (USD) |
+|---|---:|---:|
+| Equity sell-off (−20%) | −13.00% | −130,000 |
+| Rates +100 bp (IEF −6.51%) | −1.63% | −16,275 |
+| Inflation shock | −7.89% | −78,888 |
+| Gold sell-off (−20%) | −2.00% | −20,000 |
+| Combined: equity, rates and gold | −16.63% | −166,275 |
+| COVID-19 crash, 2020-02-19 to 2020-03-23 (23 days) | −20.77% | −207,731 |
+| 2022 tightening, 2022-01-03 to 2022-10-12 (195 days) | −22.04% | −220,399 |
+| March 2023 banking turmoil, 2023-03-08 to 2023-03-17 (7 days) | +0.29% | +2,917 |
+
+- COVID: IEF +6.4% offset part of the equity losses (SPY −33.7%, VGK −36.3%,
+  EEM −30.8%). 2022: stocks and bonds fell together (IEF −15.4%). March
+  2023: IEF +4.5% and GLD +9.0% more than offset equity losses.
+- Duration mapping vs history: with the observed change in the 10-year yield,
+  today's D and C predict IEF +5.65% / −13.99% / +4.04% against observed
+  +6.38% / −15.38% / +4.51% in the three windows (today's D understates,
+  consistent with a higher empirical sensitivity in those years: rolling
+  250-day estimates ranged from about 6.8 to 7.8).
+- Stress vs VaR: √T × the one-day 99% historical VaR estimated before each
+  window was 7.1% for COVID (realised loss 20.8%, about 3×) and 21.1% for 2022
+  (realised 22.0%).
+
+### Tests
+
+`pytest`: **230 passed** (38 stress tests: hand-checked scenario arithmetic,
+duration/convexity against closed forms, finite differences and exact
+repricing, historical replay against the buy-and-hold engine, configuration
+validation; 15 plotting tests; 20 dashboard tests incl. headless Streamlit
+runs of every page on synthetic data and of the entry point on the cached
+real data). Notebook 04 executed end to end without errors.
+
+### Issues encountered
+
+- Streamlit's development server did not reload edited helper modules; the
+  server is restarted after changes to `dashboard/` or `risk_engine/`.
+- Missing values rendered as "None" in `st.dataframe`; fixed with the
+  `placeholder` argument.
+- Chart legends overlapped titles or axis titles; legends are now pinned to
+  the bottom of each figure.
+- My first notebook draft claimed empirical duration was highest in the
+  low-yield years; the computed rolling estimates showed the opposite
+  (highest in 2022–23). The text was corrected to match the numbers.
+
+### Limitations
+
+- Hypothetical shock sizes are judgement. Historical scenarios replay one
+  path each. Static positions ignore management action.
+- Parallel-shift rate mapping only; ignores curve twists, carry and the
+  change in duration as yields move. Published duration must be refreshed.
+- No reverse stress test (which scenario produces a given loss?) yet.

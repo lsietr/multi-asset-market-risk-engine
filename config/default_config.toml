@@ -55,6 +55,91 @@ parametric_include_mean = false
 rolling_window_days = 250      # Decided in Phase 3: equals the estimation window
 test_significance_level = 0.05
 
+[stress]
+# Decided in Phase 4 (owner approved): rate shocks reach bond ETFs only through
+# a documented duration-convexity mapping, dP/P ~= -D dy + 1/2 C dy^2.
+
+[stress.rate_sensitivity.IEF]
+effective_duration = 6.79          # years
+# iShares displays convexity as 0.56, i.e. the market convention of
+# (1/P) d2P/dy2 divided by 100. The engine uses dy in decimals, so C = 56.
+# Cross-check: a bullet bond with the fund's average maturity (8.27y),
+# coupon (4.28%) and yield (4.80%) has modified duration 6.79 and convexity 54.9.
+published_convexity = 0.56
+convexity = 56.0
+source = "iShares IEF product page, Portfolio Characteristics"
+url = "https://www.ishares.com/us/products/239456/ishares-710-year-treasury-bond-etf"
+as_of = "2026-11-25"
+note = "Effective duration measures sensitivity to a parallel shift of the Treasury curve."
+
+# Hypothetical scenarios: instantaneous shocks to today's positions.
+# Every number below is an ASSUMPTION chosen for illustration, not a
+# forecast, a calibrated probability or a regulatory scenario. IEF is never
+# shocked directly: its move comes from yield_shock_bp via duration/convexity.
+
+[[stress.hypothetical]]
+name = "Equity sell-off"
+description = "Global equities fall 20% (a common bear-market threshold); bonds and gold unchanged. A single-factor sensitivity."
+shocks = { SPY = -0.20, VGK = -0.20, EEM = -0.20 }
+yield_shock_bp = 0
+
+[[stress.hypothetical]]
+name = "Rates +100 bp"
+description = "Parallel 100 bp rise in Treasury yields, mapped to IEF through duration and convexity; other assets unchanged."
+shocks = {}
+yield_shock_bp = 100
+
+[[stress.hypothetical]]
+name = "Inflation shock"
+description = "Inflation surprise: yields +150 bp, equities -10%, gold +10% as a perceived inflation hedge. The gold direction is uncertain: GLD returned -0.8% in calendar 2022."
+shocks = { SPY = -0.10, VGK = -0.10, EEM = -0.10, GLD = 0.10 }
+yield_shock_bp = 150
+
+[[stress.hypothetical]]
+name = "Gold sell-off"
+description = "Gold falls 20%; the portfolio's only commodity exposure. Other assets unchanged."
+shocks = { GLD = -0.20 }
+yield_shock_bp = 0
+
+[[stress.hypothetical]]
+name = "Combined: equity, rates and gold"
+description = "The equity, rates and gold shocks above applied together: every diversifier fails at once, as stocks and bonds did in 2022."
+shocks = { SPY = -0.20, VGK = -0.20, EEM = -0.20, GLD = -0.20 }
+yield_shock_bp = 100
+
+# Historical scenarios: observed adjusted closes over fixed windows, replayed
+# on today's weights with static positions (close on start to close on end).
+
+[[stress.historical]]
+name = "COVID-19 crash (2020)"
+start = 2020-02-19
+end = 2020-03-23
+description = "S&P 500 record close on 19 Feb 2020 to its trough on 23 Mar 2020 (about -34% for the index)."
+sources = [
+  "AP via Fortune, 18 Aug 2020: https://fortune.com/2020/08/18/sp-500-new-record-pandemic/",
+  "Reuters via Investing.com: https://www.investing.com/news/stock-market-news/say-goodbye-to-the-shortest-bear-market-in-sp-500-history-2270085",
+]
+
+[[stress.historical]]
+name = "2022 tightening cycle"
+start = 2022-01-03
+end = 2022-10-12
+description = "S&P 500 record close on 3 Jan 2022 to its 2022 closing low on 12 Oct 2022 (about -25%), during the Federal Reserve's rate-hiking cycle; stocks and bonds fell together."
+sources = [
+  "Yardeni Research: https://www.yardeniquicktakes.com/s-p-500s-comeback-kids/",
+]
+
+[[stress.historical]]
+name = "March 2023 banking turmoil"
+start = 2023-03-08
+end = 2023-03-17
+description = "From the close on 8 Mar 2023, when SVB announced a $1.8bn loss on securities sales and a capital raise, through SVB's closure (10 Mar), to the last close before the UBS-Credit Suisse deal (19 Mar)."
+sources = [
+  "SVB Financial Group, 8 Mar 2023: https://ir.svb.com/news-and-research/news/news-details/2023/SVB-Financial-Group-Announces-Proposed-Offerings-of-Common-Stock-and-Mandatory-Convertible-Preferred-Stock/default.aspx",
+  "FDIC press release, 10 Mar 2023: https://www.fdic.gov/news/press-releases/2023/pr23016.html",
+  "FINMA, 19 Mar 2023: https://www.finma.ch/en/news/2023/03/20230319-mm-cs-ubs/",
+]
+
 [monte_carlo]
 n_simulations = 100_000        # PROVISIONAL - decided in Phase 5
 random_seed = 42
