@@ -52,7 +52,7 @@ sensitivity_window_days = 500  # Decided in Phase 2 (owner): sensitivity check
 parametric_include_mean = false
 
 [backtest]
-rolling_window_days = 250      # PROVISIONAL - decided in Phase 3
+rolling_window_days = 250      # Decided in Phase 3: equals the estimation window
 test_significance_level = 0.05
 
 [monte_carlo]
