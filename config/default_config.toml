@@ -45,7 +45,11 @@ stale_run_threshold = 3        # >= this many consecutive unchanged prices is fl
 [risk]
 confidence_levels = [0.95, 0.975, 0.99]
 horizon_days = 1
-estimation_window_days = 250   # PROVISIONAL - decided in Phase 2
+estimation_window_days = 250   # Decided in Phase 2 (owner): primary window
+sensitivity_window_days = 500  # Decided in Phase 2 (owner): sensitivity check
+# Parametric (Gaussian) VaR/ES: zero mean is the primary specification;
+# the with-mean version is reported as a sensitivity (decided in Phase 2).
+parametric_include_mean = false
 
 [backtest]
 rolling_window_days = 250      # PROVISIONAL - decided in Phase 3

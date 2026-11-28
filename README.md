@@ -1,7 +1,7 @@
 # Multi-Asset Portfolio Market Risk Engine
 
-> **Status: Phase 1 complete — data pipeline and portfolio analytics.**
-> VaR, ES, backtesting and stress testing follow in later phases.
+> **Status: Phase 2 complete — VaR and Expected Shortfall.**
+> Backtesting and stress testing follow in later phases.
 
 An educational, reproducible Python engine that measures, validates and
 communicates the market risk of a hypothetical USD 1,000,000 multi-asset ETF
@@ -92,6 +92,18 @@ for the VaR models in Phase 2. Full details are in the
 
 Refresh the data cache with `python -m risk_engine.data --refresh`.
 
+## Phase 2 results: one-day risk on USD 1,000,000 (last 250 trading days to 2026-11-25)
+
+| Confidence | Historical VaR | Gaussian VaR | Historical ES | Gaussian ES |
+|---|---:|---:|---:|---:|
+| 95% | 1.34% ($13.4k) | 1.31% ($13.1k) | 1.81% ($18.1k) | 1.64% ($16.4k) |
+| 97.5% | 1.54% ($15.4k) | 1.56% ($15.6k) | 2.15% ($21.5k) | 1.86% ($18.6k) |
+| 99% | 2.46% ($24.6k) | 1.85% ($18.5k) | 2.48% ($24.8k) | 2.12% ($21.2k) |
+
+Over the full sample the Gaussian model overstates 95% VaR but understates
+99% VaR and ES — the signature of fat tails. See
+`notebooks/02_value_at_risk_and_expected_shortfall.ipynb`.
+
 ## Documentation
 
 - [Methodology plan](docs/methodology_plan.md)
@@ -107,7 +119,7 @@ locally. It is **not** redistributed in this repository.
 
 - [x] Phase 0 — Environment and architecture
 - [x] Phase 1 — Data pipeline and portfolio analytics
-- [ ] Phase 2 — Historical / parametric VaR and Expected Shortfall
+- [x] Phase 2 — Historical / parametric VaR and Expected Shortfall
 - [ ] Phase 3 — Out-of-sample backtesting and coverage tests
 - [ ] Phase 4 — Stress testing and Streamlit dashboard
 - [ ] Phase 5 — Monte Carlo VaR, risk attribution, macro extension

@@ -150,3 +150,69 @@ network.
 | Historical ES estimator | Tail-integral definition, (1/(1-alpha)) * integral of the empirical quantile |
 | Mean in parametric VaR | Zero mean (primary); with-mean as sensitivity |
 | Estimation window | 250 days (primary); 500 days as sensitivity |
+
+---
+
+## 2026-11-28 — Phase 2: Value at Risk and Expected Shortfall
+
+### Decisions (all four recommendations accepted by the owner)
+
+- **[Owner]** Historical VaR = order statistic L_(k), k = ceil(m * alpha)
+  (exactly inf{l : F_m(l) >= alpha}; no interpolation).
+- **[Owner]** Historical ES = tail integral of the empirical quantile function,
+  [(k - m*alpha) L_(k) + sum_{j>k} L_(j)] / (m(1 - alpha)).
+- **[Owner]** Parametric Gaussian VaR/ES with zero mean as primary; with-mean
+  as sensitivity. sigma is the sample standard deviation (ddof = 1).
+- **[Owner]** Estimation window 250 trading days (primary), 500 (sensitivity).
+- **[Mentor]** Minimum sample m(1 - alpha) >= 1 (20 / 40 / 100 days at
+  95 / 97.5 / 99%); below this the estimator is rejected, not returned.
+- **[Mentor]** Added a distribution-free order-statistic confidence interval
+  for historical VaR to quantify estimation error.
+- **[Mentor]** USD figures = VaR% x current portfolio value (start of horizon).
+
+### Independent verification
+
+- Historical VaR equals `numpy.quantile(..., method="inverted_cdf")` exactly.
+- Historical ES matches direct numerical integration of the empirical
+  quantile function; hand-computed ladder examples (e.g. 0.0992 at 97.5%).
+- Gaussian ES matches numerical integration of Phi^{-1}; z-values and
+  ES_0.975 = 2.3378 match standard tables.
+- Order-statistic interval coverage checked by simulation (> 86% observed for
+  a nominal 90% interval, 400 replications).
+
+### Results (portfolio value USD 1,000,000; data to 2026-11-25)
+
+| One-day | Hist. VaR | Gauss. VaR | Hist. ES | Gauss. ES |
+|---|---:|---:|---:|---:|
+| 250d, 95% | 1.34% ($13.4k) | 1.31% | 1.81% | 1.64% |
+| 250d, 97.5% | 1.54% | 1.56% | 2.15% ($21.5k) | 1.86% |
+| 250d, 99% | 2.46% ($24.6k) | 1.85% ($18.5k) | 2.48% | 2.12% |
+| Full sample, 95% | 1.06% | 1.20% | 1.70% | 1.50% |
+| Full sample, 99% | 1.98% | 1.70% | 2.96% | 1.94% |
+
+- Fat-tail crossover: on the full sample Gaussian VaR is *higher* than
+  historical at 95% but *lower* at 99%; Gaussian ES at 99% is 34% below
+  historical.
+- 250-day 99% historical VaR rests on 2.5 tail observations; the three
+  largest losses in the window are almost equal (2.46–2.48%), so ES99 ≈ VaR99.
+  The 90% distribution-free interval for the true 99% VaR has no finite upper
+  bound with 250 days.
+- The zero-mean assumption raises Gaussian VaR by about 0.015 percentage
+  points (250d) — immaterial but conservative.
+
+### Tests
+
+`pytest`: **134 passed** (32 new VaR/ES tests).
+
+### Limitations
+
+- Historical simulation assumes the last m days are representative and
+  i.i.d.; it reacts to new regimes only as they enter the window.
+- Gaussian model ignores fat tails and skewness documented in Phase 1.
+- Both use equal weights on all window observations (no volatility scaling).
+
+### Phase 3 choices (made without escalation, as natural consequences of Phase 2)
+
+- Backtest window = estimation window (250 days, 500 as sensitivity).
+- Models backtested: historical and Gaussian (zero mean), at 95 / 97.5 / 99%.
+- Test significance level 5% (configured).
