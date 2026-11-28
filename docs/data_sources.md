@@ -1,7 +1,7 @@
 # Data Sources, Coverage and Licensing
 
-*Status: Phase 0 draft. Coverage statistics are filled in by the Phase 1
-data-quality report from actual downloaded data — nothing here is estimated.*
+*Status: updated in Phase 4. Coverage statistics come from the data-quality
+report on actually downloaded data — nothing here is estimated.*
 
 ## Market prices
 
@@ -42,6 +42,25 @@ data-quality report from actual downloaded data — nothing here is estimated.*
 - ETFs are simplified proxies for asset-class exposures. They include fund
   fees, tracking error and, for VGK/EEM, trading-hour mismatch with their
   underlying markets.
+
+## Interest-rate data (Phase 4)
+
+| Item | Detail |
+|---|---|
+| IEF effective duration and convexity | iShares IEF product page, *Portfolio Characteristics*, as of 2026-11-25: effective duration 6.79 years, convexity displayed as 0.56 (market convention, i.e. divided by 100), weighted average maturity 8.27 years, weighted average coupon 4.28%, average yield to maturity 4.80%. https://www.ishares.com/us/products/239456/ishares-710-year-treasury-bond-etf. Only these published summary figures are stored (in the configuration), with attribution. Refresh them when re-running: duration drifts with yields and fund holdings. |
+| 10-year Treasury yield | Yahoo Finance ticker `^TNX` (Cboe 10-year Treasury yield index, quoted in percent), via `yfinance`; used only in notebook 04 to cross-check IEF's duration. Cached in `data/raw/`, not committed. |
+
+## Event dates for historical scenarios (Phase 4)
+
+| Window | Source for the dates |
+|---|---|
+| 2020-02-19 to 2020-03-23 | AP via Fortune, 18 Aug 2020 (S&P 500 record close of 19 Feb 2020 and trough of 23 Mar 2020): https://fortune.com/2020/08/18/sp-500-new-record-pandemic/ ; Reuters via Investing.com: https://www.investing.com/news/stock-market-news/say-goodbye-to-the-shortest-bear-market-in-sp-500-history-2270085 |
+| 2022-01-03 to 2022-10-12 | Yardeni Research, *S&P 500's Comeback Kids* (bear market from the 3 Jan 2022 record close to the 12 Oct 2022 low): https://www.yardeniquicktakes.com/s-p-500s-comeback-kids/ |
+| 2023-03-08 to 2023-03-17 | SVB Financial Group release, 8 Mar 2023: https://ir.svb.com/news-and-research/news/news-details/2023/SVB-Financial-Group-Announces-Proposed-Offerings-of-Common-Stock-and-Mandatory-Convertible-Preferred-Stock/default.aspx ; FDIC press release, 10 Mar 2023: https://www.fdic.gov/news/press-releases/2023/pr23016.html ; FINMA, 19 Mar 2023: https://www.finma.ch/en/news/2023/03/20230319-mm-cs-ubs/ |
+
+The peak and trough dates were also confirmed in our own data: SPY's adjusted
+close peaks on 2020-02-19 and 2022-01-03 and bottoms on 2020-03-23 and
+2022-10-12 within the respective periods.
 
 ## Synthetic data
 

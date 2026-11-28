@@ -177,18 +177,48 @@ errors, Markov chains (introduced in the notebook).
 
 ---
 
-## 7. Module E — Stress testing (Phase 4)
+## 7. Module E — Stress testing (DECIDED — Phase 4, owner approved)
 
-- **Historical:** replay observed asset returns over a documented window
-  (e.g. COVID-19 sell-off, 2022 tightening, March 2023 banking turmoil);
-  report cumulative compounded asset returns and the portfolio impact
-  $\Delta V = V_0 \sum_i w_i R_i^{\text{window}}$.
-- **Hypothetical:** a user-chosen shock vector $\mathbf{s}$ of asset returns,
-  $\Delta V = V_0\,\mathbf{w}^\top\mathbf{s}$. Every hypothetical number is
-  labelled as an assumption.
-- **Rates:** a yield shock is not converted into an IEF loss unless we
-  document $\Delta P/P \approx -D\,\Delta y + \tfrac12 C\,(\Delta y)^2$ with a
-  sourced, dated duration $D$ and convexity $C$ from the issuer.
+A stress test reports the P&L of a named scenario and attaches **no
+probability** to it. P&L is in USD and negative for a loss.
+
+- **Hypothetical (instantaneous):** a shock vector $\mathbf{r}$ of asset simple
+  returns applied to today's positions, $\text{P\&L}_i = V w_i r_i$ and
+  $R_p = \mathbf{w}^\top\mathbf{r}$. Because the shock is instantaneous the
+  rebalancing rule is irrelevant. Shock sizes live in
+  `config/default_config.toml`, are labelled as assumptions, and can be
+  changed in the dashboard. Defaults: equity sell-off (−20%), rates +100 bp,
+  inflation shock (+150 bp, equities −10%, gold +10%), gold sell-off (−20%)
+  and a combined scenario (equity, rates and gold shocks together, which is
+  additive across assets).
+- **Rates → bond returns:** never a direct conversion. For a rate-sensitive
+  asset, a parallel yield change $\Delta y$ maps to
+  $\Delta P/P \approx -D\,\Delta y + \tfrac12 C\,(\Delta y)^2$ (second-order
+  Taylor expansion of $P(y)$), using the issuer's published **effective
+  duration** and **convexity** with source and as-of date. IEF (iShares,
+  as of 2026-11-25): $D = 6.79$, displayed convexity 0.56 = $C/100$, so
+  $C = 56$. Units were checked against a bullet bond with the fund's average
+  maturity, coupon and yield ($D = 6.79$, $C = 54.9$). An explicit return
+  shock on a rate-sensitive asset is rejected as ambiguous.
+- **Validation of the mapping:** (i) against exact repricing of the
+  representative bond (error < 1 bp at ±100 bp, about 20 bp at ±300 bp);
+  (ii) against history, by OLS of IEF daily returns on daily changes in the
+  10-year Treasury yield: empirical sensitivity 6.92 (s.e. 0.15) over the
+  last 250 days, 7.36 over the full sample.
+- **Historical:** observed adjusted closes over a fixed window are replayed on
+  today's weights with **static positions** from the close on the base date
+  (last trading day on or before the start):
+  $R_i = P_i(\text{end})/P_i(\text{base}) - 1$,
+  $V_t = V\sum_i w_i P_i(t)/P_i(\text{base})$, $R_p = \mathbf{w}^\top\mathbf{R}$
+  (exact for static positions; tested against the buy-and-hold engine).
+  Also reported: the worst point and the maximum drawdown of $V_t$ inside the
+  window. Windows and their sources:
+  - COVID-19 crash: 2020-02-19 to 2020-03-23 (S&P 500 record close to trough);
+  - 2022 tightening: 2022-01-03 to 2022-10-12 (S&P 500 record close to 2022 low);
+  - March 2023 banking turmoil: 2023-03-08 (SVB's loss and capital-raise
+    announcement) to 2023-03-17 (last close before the UBS–Credit Suisse deal).
+- Historical scenarios are **disabled on synthetic data**: replaying simulated
+  prices under real event names would mislead.
 
 ---
 

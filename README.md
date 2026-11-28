@@ -1,7 +1,7 @@
 # Multi-Asset Portfolio Market Risk Engine
 
-> **Status: Phase 3 complete — VaR backtesting and model validation.**
-> Stress testing and the dashboard follow in Phase 4.
+> **Status: Phase 4 complete — stress testing and Streamlit dashboard.**
+> Monte Carlo VaR and risk attribution follow in Phase 5.
 
 An educational, reproducible Python engine that measures, validates and
 communicates the market risk of a hypothetical USD 1,000,000 multi-asset ETF
@@ -44,7 +44,10 @@ src/risk_engine/
     attribution.py   marginal / component risk contributions
     macro.py         exploratory inflation-announcement analysis
     plotting.py      Plotly figures shared by notebooks + dashboard
-app.py               Streamlit dashboard (presentation only, no maths)
+app.py               Streamlit entry point (sidebar inputs, navigation)
+dashboard/
+    analysis.py      every dashboard number, computed without Streamlit
+    views.py         the four pages (presentation only, no maths)
 notebooks/           methodology explanations
 tests/               pytest suite
 docs/                methodology plan, data sources, development log
@@ -72,8 +75,19 @@ For exact reproduction use `pip install -r requirements-lock.txt` instead of
 ## Running the dashboard
 
 ```bash
+python -m risk_engine.data      # first run only: download and cache prices
 streamlit run app.py
 ```
+
+Pages: **Executive overview** (headline VaR/ES, drawdown, allocation, data
+quality), **Risk analytics** (VaR/ES by method and level, loss distribution,
+order-statistic confidence interval, volatility, correlations), **Backtesting**
+(forecasts vs losses, Kupiec/Christoffersen, Basel zones) and **Stress
+testing** (all scenarios, asset-level P&L, historical paths, a custom-scenario
+builder). Weights, portfolio value, confidence levels, windows and
+rebalancing are set in the sidebar and validated; invalid inputs stop the app
+with a message, and weights are never silently re-normalised. Choosing
+synthetic data puts a SYNTHETIC banner on every page.
 
 ## Phase 1 results (Yahoo Finance data, 2015-01-02 to 2026-11-25)
 
@@ -115,6 +129,22 @@ The Gaussian model fails at 99% but is well calibrated at 95%. Historical
 simulation has the right average coverage, but its exceptions cluster in
 stress periods (2020, 2022). See `notebooks/03_var_backtesting.ipynb`.
 
+## Phase 4 results: stress tests on USD 1,000,000 (static positions)
+
+| Scenario | Portfolio return | P&L (USD) |
+|---|---:|---:|
+| Equity sell-off (−20%, hypothetical) | −13.0% | −130,000 |
+| Rates +100 bp (IEF via duration 6.79, convexity 56) | −1.6% | −16,275 |
+| Combined equity, rates and gold (hypothetical) | −16.6% | −166,275 |
+| COVID-19 crash, 19 Feb – 23 Mar 2020 | −20.8% | −207,731 |
+| 2022 tightening, 3 Jan – 12 Oct 2022 | −22.0% | −220,399 |
+| March 2023 banking turmoil, 8 – 17 Mar 2023 | +0.3% | +2,917 |
+
+Treasuries cushioned the COVID crash and the 2023 banking turmoil, but fell
+alongside equities in 2022, the worst scenario for this portfolio. Rate shocks
+reach the bond ETF only through the issuer's published duration and
+convexity (as of 2026-11-25). See `notebooks/04_stress_testing.ipynb`.
+
 ## Documentation
 
 - [Methodology plan](docs/methodology_plan.md)
@@ -132,6 +162,6 @@ locally. It is **not** redistributed in this repository.
 - [x] Phase 1 — Data pipeline and portfolio analytics
 - [x] Phase 2 — Historical / parametric VaR and Expected Shortfall
 - [x] Phase 3 — Out-of-sample backtesting and coverage tests
-- [ ] Phase 4 — Stress testing and Streamlit dashboard
+- [x] Phase 4 — Stress testing and Streamlit dashboard
 - [ ] Phase 5 — Monte Carlo VaR, risk attribution, macro extension
 - [ ] Phase 6 — Research report and publication
