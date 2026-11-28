@@ -1,11 +1,17 @@
 # Multi-Asset Portfolio Market Risk Engine
 
-> **Status: Phase 5 complete — Monte Carlo VaR, fat tails, risk attribution and an
-> exploratory CPI study.** The research report and publication follow in Phase 6.
+> **Status: Phase 6 complete — research report, figures, screenshots and release
+> preparation.** The repository is local and unpublished; publication awaits the
+> owner's approval (see [docs/deployment.md](docs/deployment.md)).
 
 An educational, reproducible Python engine that measures, validates and
 communicates the market risk of a hypothetical USD 1,000,000 multi-asset ETF
 portfolio. It is **not** a regulatory-compliant FRTB capital model.
+
+**Read the [research report](reports/research_report.md)** for the methods,
+results and their interpretation.
+
+![Executive overview of the dashboard](reports/screenshots/overview.png)
 
 ## The problem
 
@@ -53,7 +59,7 @@ notebooks/           methodology explanations
 tests/               pytest suite
 docs/                methodology plan, data sources, development log
 data/reference/      public-domain reference data (BLS CPI release dates)
-reports/             research report and figures
+reports/             research report, figures, screenshots and the scripts that build them
 ```
 
 Data flows one way: **config → data → portfolio → risk models →
@@ -72,7 +78,19 @@ pytest
 ```
 
 For exact reproduction use `pip install -r requirements-lock.txt` instead of
-`requirements.txt`.
+`requirements.txt`. To rebuild the report's static figures
+(`python reports/build_report_assets.py`) also install
+`requirements-report.txt` (Kaleido, which uses a local Chrome).
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Risk analytics](reports/screenshots/risk_analytics.png) | ![Backtesting](reports/screenshots/backtesting.png) |
+| ![Stress testing](reports/screenshots/stress_testing.png) | ![Risk attribution](reports/screenshots/risk_attribution.png) |
+
+Screenshots of the local dashboard on real data to 25 November 2026
+(rebuild with `python reports/capture_screenshots.py`).
 
 ## Running the dashboard
 
@@ -93,6 +111,11 @@ value, confidence levels, windows and rebalancing are set in the sidebar and
 validated; invalid inputs stop the app with a message, and weights are never
 silently re-normalised. Choosing synthetic data puts a SYNTHETIC banner on
 every page.
+
+**Public demo mode.** `RISK_ENGINE_SYNTHETIC_ONLY=true streamlit run app.py`
+offers synthetic data only (no real-data option, no download button). Use it
+for any public deployment: Yahoo Finance data are for personal use and must
+not be redistributed. See [docs/deployment.md](docs/deployment.md).
 
 ## Phase 1 results (Yahoo Finance data, 2015-01-02 to 2026-11-25)
 
@@ -178,6 +201,8 @@ causal claim is made. See notebooks 05 and 06.
 - [Methodology plan](docs/methodology_plan.md)
 - [Data sources and licensing](docs/data_sources.md)
 - [Development log](docs/development_log.md)
+- [Research report](reports/research_report.md)
+- [Running, sharing and deploying](docs/deployment.md)
 
 ## Data
 
@@ -194,4 +219,5 @@ dates in `data/reference/`.
 - [x] Phase 3 — Out-of-sample backtesting and coverage tests
 - [x] Phase 4 — Stress testing and Streamlit dashboard
 - [x] Phase 5 — Monte Carlo VaR, risk attribution, macro extension
-- [ ] Phase 6 — Research report and publication
+- [x] Phase 6 — Research report and release preparation
+- [ ] Publication (awaiting the owner's approval)

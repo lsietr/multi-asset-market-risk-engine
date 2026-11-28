@@ -250,14 +250,16 @@ def var_backtest_chart(forecasts: VaRForecasts, alpha: float, *, source: str, mo
     fig = go.Figure(go.Scatter(x=loss.index, y=loss, mode="markers", name="Realised loss",
                                marker=dict(size=4, color=t["muted"], opacity=0.6),
                                hovertemplate="Loss %{y:.2f}%<extra></extra>"))
-    for m in models:
+    symbols = ["x", "circle-open", "diamond-open", "square-open", "triangle-up-open", "star-open"]
+    for i, m in enumerate(models):
         c = entity_color(m, MODEL_ORDER, mode)
         v = 100 * forecasts.var[(m, a)]
         hit = exc[(m, a)] == 1
         fig.add_scatter(x=v.index, y=v, mode="lines", name=f"{m} VaR", line=dict(color=c, width=2),
                         hovertemplate=f"{m} VaR %{{y:.2f}}%<extra></extra>")
+        # A distinct marker shape per model keeps overlapping exceptions readable (and not colour-only).
         fig.add_scatter(x=loss.index[hit], y=loss[hit], mode="markers", name=f"{m} exceptions ({int(hit.sum())})",
-                        marker=dict(symbol="x", size=9, color=c, line=dict(width=1, color=c)),
+                        marker=dict(symbol=symbols[i % len(symbols)], size=9 + 2 * i, color=c, line=dict(width=1.5, color=c)),
                         hovertemplate=f"{m} exception: loss %{{y:.2f}}%<extra></extra>")
     lo, hi = np.nanpercentile(loss, 0.5), max(float(loss.max()), 1.0)
     fig.update_yaxes(range=[min(lo, -1) * 1.1, hi * 1.05])

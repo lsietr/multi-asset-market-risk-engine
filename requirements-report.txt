@@ -1,0 +1,4 @@
+# Optional: only needed to rebuild the research report's static figures
+# (reports/build_report_assets.py) and dashboard screenshots
+# (reports/capture_screenshots.py). Uses a locally installed Chrome.
+kaleido>=1.0

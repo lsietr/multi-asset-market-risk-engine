@@ -448,3 +448,46 @@ cached real data). Notebooks 05 and 06 executed end to end without errors.
   six tail days.
 - CPI study: no surprise measure, dependence and multiple testing,
   confounding news; exploratory association only.
+
+---
+
+## 2026-11-28 — Phase 6: research report and release preparation
+
+### Decisions
+
+- **[Owner]** Accepted: (1) a Markdown research report in `reports/` with
+  static figures of computed results and only verified references; (2) no
+  public deployment with live Yahoo data — screenshots and local
+  instructions instead, plus an optional synthetic-only public mode;
+  (3) publication only with explicit approval at the time, after rewriting
+  the commit email to a GitHub no-reply address supplied by the owner.
+- **[Mentor]** Reference verification: ten references confirmed against
+  publisher / index pages. Kupiec (1995) is cited as the verified Federal
+  Reserve working paper because the often-quoted *Journal of Derivatives*
+  version could not be confirmed; Tasche (1999) could not be located and was
+  dropped; Tasche (2008) is cited as arXiv:0708.2542; Jorion (2007) was not
+  needed.
+- **[Mentor]** Static figures via Kaleido (optional `requirements-report.txt`,
+  uses the local Chrome). Screenshots captured with a headless Chrome driven
+  through the DevTools protocol in light mode, after headless command-line
+  screenshots captured pages mid-render.
+- **[Mentor]** Every number quoted in the report is generated into
+  `reports/key_results.json` by `reports/build_report_assets.py`; tests check
+  that the report's stress P&Ls, backtest counts and headline figures match it.
+- **[Mentor]** Public-demo switch `RISK_ENGINE_SYNTHETIC_ONLY` (environment or
+  Streamlit secrets) removes the real-data option and the download button;
+  tested.
+- **[Mentor]** Backtest chart: a distinct marker shape per model, so
+  overlapping exceptions stay readable and are not distinguished by colour
+  alone.
+
+### Tests
+
+`pytest`: **315 passed** (6 report consistency tests and the public-demo
+test added). The report assets were rebuilt from the cached data and every
+figure was inspected.
+
+### Not done (awaiting the owner)
+
+Publication (remote, push, deployment), licence choice, commit-email
+rewrite, author name on the report.

@@ -303,16 +303,26 @@ employer or proprietary data.
 
 ---
 
-## 11. Candidate references (to be verified against originals before citing in the report)
+## 11. References (verified in Phase 6)
 
-- Artzner, P., Delbaen, F., Eber, J.-M. and Heath, D. (1999). Coherent measures of risk. *Mathematical Finance*, 9(3).
-- Acerbi, C. and Tasche, D. (2002). On the coherence of expected shortfall. *Journal of Banking & Finance*, 26(7).
-- Basel Committee on Banking Supervision (1996). *Supervisory framework for the use of "backtesting" in conjunction with the internal models approach to market risk capital requirements.* BIS.
-- Basel Committee on Banking Supervision (2019). *Minimum capital requirements for market risk.* BIS.
-- Christoffersen, P. (1998). Evaluating interval forecasts. *International Economic Review*, 39(4).
-- Jorion, P. (2007). *Value at Risk: The New Benchmark for Managing Financial Risk*, 3rd ed. McGraw-Hill.
-- Kupiec, P. (1995). Techniques for verifying the accuracy of risk measurement models. *Journal of Derivatives*, 3(2).
-- McNeil, A., Frey, R. and Embrechts, P. (2015). *Quantitative Risk Management*, revised ed. Princeton University Press. (Student-t ES formula.)
-- Tasche, D. (1999). Risk contributions and performance measurement. Working paper, Technische Universität München. (Euler allocation.)
-- Tasche, D. (2008). Capital allocation to business units and sub-portfolios: the Euler principle. In A. Resti (ed.), *Pillar II in the New Basel Accord*. Risk Books.
-- Brown, M. B. and Forsythe, A. B. (1974). Robust tests for the equality of variances. *Journal of the American Statistical Association*, 69(346).
+Each entry was checked against a publisher, journal-index or institutional
+page (RePEc/IDEAS, bis.org, arXiv, library catalogues) on 2026-11-28. The
+research report cites only these.
+
+- Acerbi, C. and Tasche, D. (2002). On the coherence of expected shortfall. *Journal of Banking & Finance*, 26(7), 1487–1503.
+- Artzner, P., Delbaen, F., Eber, J.-M. and Heath, D. (1999). Coherent measures of risk. *Mathematical Finance*, 9(3), 203–228.
+- Basel Committee on Banking Supervision (1996). *Supervisory framework for the use of "backtesting" in conjunction with the internal models approach to market risk capital requirements.* BIS, January 1996 (bcbs22).
+- Basel Committee on Banking Supervision (2019). *Minimum capital requirements for market risk.* BIS, January 2019 (d457).
+- Brown, M. B. and Forsythe, A. B. (1974). Robust tests for the equality of variances. *Journal of the American Statistical Association*, 69(346), 364–367.
+- Christoffersen, P. F. (1998). Evaluating interval forecasts. *International Economic Review*, 39(4), 841–862.
+- Kupiec, P. H. (1995). *Techniques for verifying the accuracy of risk measurement models.* Finance and Economics Discussion Series 95-24, Board of Governors of the Federal Reserve System.
+- McNeil, A. J., Frey, R. and Embrechts, P. (2015). *Quantitative Risk Management: Concepts, Techniques and Tools*, revised edition. Princeton University Press.
+- Tasche, D. (2008). Capital allocation to business units and sub-portfolios: the Euler principle. arXiv:0708.2542.
+- Welch, B. L. (1947). The generalization of "Student's" problem when several different population variances are involved. *Biometrika*, 34(1/2), 28–35.
+
+**Removed after verification.** A journal version of Kupiec (1995) in the
+*Journal of Derivatives* is often cited but could not be confirmed, so the
+verified Federal Reserve working paper is cited instead. Tasche (1999) could
+not be located and is not cited; the book-chapter version of Tasche (2008)
+could not be confirmed, so the arXiv version is cited. Jorion (2007) is not
+needed by the report and was dropped.
