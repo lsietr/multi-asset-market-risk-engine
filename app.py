@@ -9,8 +9,15 @@ Data: real prices are read from the local cache in ``data/raw`` (created by
 download button. Synthetic data are only used when selected in the sidebar,
 and every page then carries a SYNTHETIC banner.
 
-Set RISK_ENGINE_DEFAULT_SOURCE=synthetic to start on synthetic data (used by
-the automated dashboard tests, which must not depend on downloaded files).
+Environment switches
+--------------------
+RISK_ENGINE_DEFAULT_SOURCE=synthetic  start on synthetic data (used by the
+    automated dashboard tests, which must not depend on downloaded files).
+RISK_ENGINE_SYNTHETIC_ONLY=true       public-demo mode: real market data can
+    be neither downloaded nor displayed; only labelled synthetic data are
+    offered. Use this for any public deployment, because Yahoo Finance data
+    are for personal use and must not be redistributed (docs/deployment.md).
+    Also read from Streamlit secrets under the same name.
 """
 
 from __future__ import annotations
@@ -72,13 +79,32 @@ def analysis(source: str, inputs: DashboardInputs):
     )
 
 
+TRUE_VALUES = ("1", "true", "yes", "on")
+
+
+def synthetic_only() -> bool:
+    """Public-demo mode: environment variable first, then Streamlit secrets."""
+    flag = os.environ.get("RISK_ENGINE_SYNTHETIC_ONLY", "")
+    if not flag:
+        try:
+            flag = str(st.secrets.get("RISK_ENGINE_SYNTHETIC_ONLY", ""))
+        except Exception:   # no secrets file: not configured
+            flag = ""
+    return flag.strip().lower() in TRUE_VALUES
+
+
 def sidebar() -> tuple[str, DashboardInputs | None, list[str]]:
     cfg = config()
     port, risk = cfg["portfolio"], cfg["risk"]
     st.sidebar.header("Inputs")
-    default_source = SYNTHETIC if os.environ.get("RISK_ENGINE_DEFAULT_SOURCE") == "synthetic" else REAL
-    source = st.sidebar.radio("Data", [REAL, SYNTHETIC], index=[REAL, SYNTHETIC].index(default_source),
-                              key="source")
+    if synthetic_only():
+        source = SYNTHETIC
+        st.sidebar.info("Public demo: **synthetic data only**. Real market data are available when you run the "
+                        "engine locally (see the README).", icon=":material/science:")
+    else:
+        default_source = SYNTHETIC if os.environ.get("RISK_ENGINE_DEFAULT_SOURCE") == "synthetic" else REAL
+        source = st.sidebar.radio("Data", [REAL, SYNTHETIC], index=[REAL, SYNTHETIC].index(default_source),
+                                  key="source")
     value = st.sidebar.number_input("Portfolio value (USD)", min_value=1.0, value=float(port["initial_value_usd"]),
                                     step=50_000.0, format="%.0f", key="value")
     st.sidebar.markdown("**Weights (% of value)**")
@@ -118,6 +144,9 @@ def sidebar() -> tuple[str, DashboardInputs | None, list[str]]:
 
 def main() -> None:
     source, inputs, errors = sidebar()
+    if synthetic_only() and source != SYNTHETIC:          # defence in depth
+        st.error("Real market data are disabled in this deployment.")
+        st.stop()
     if source == REAL and not real_cache_exists():
         st.title("Multi-Asset Portfolio Market Risk Engine")
         st.info("No cached market data yet. Press **Download latest prices** in the sidebar to fetch adjusted "

@@ -202,3 +202,15 @@ def test_phase5_pages_on_cached_real_data(view):
     assert not any("SYNTHETIC" in w.value for w in at.warning)
     if view == "cpi_releases":
         assert len(at.dataframe) == 1 and not at.info
+
+
+def test_public_demo_mode_never_offers_real_data(monkeypatch):
+    monkeypatch.setenv("RISK_ENGINE_SYNTHETIC_ONLY", "true")
+    monkeypatch.delenv("RISK_ENGINE_DEFAULT_SOURCE", raising=False)
+    at = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
+    assert not at.exception, at.exception
+    assert not any(r.label == "Data" for r in at.radio)                 # no real-data choice
+    assert not any(b.label == "Download latest prices" for b in at.button)
+    assert any("synthetic data only" in i.value for i in at.sidebar.info)
+    assert any("SYNTHETIC DATA" in w.value for w in at.warning)
+    assert not any("Yahoo Finance adjusted closes" in c.value for c in at.caption)
