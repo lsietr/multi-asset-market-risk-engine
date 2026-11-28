@@ -94,8 +94,11 @@ point that interviewers like.
 return vectors, giving $m$ hypothetical losses; VaR is their empirical
 $\alpha$-quantile. No distributional assumption, but: depends entirely on the
 window, slow to react, and with $m = 250$ at 99% the estimate rests on the 2–3
-largest losses. **OPEN (Phase 2):** quantile convention (order statistic vs
-linear interpolation) and window length (250 vs 500 days).
+largest losses. **DECIDED (Phase 2):** order statistic
+$L_{(k)}$, $k=\lceil m\alpha\rceil$ (no interpolation); 250-day primary window,
+500-day sensitivity. Uncertainty is reported with a distribution-free
+order-statistic interval: the number of sample losses below the true quantile
+is $\text{Bin}(m,\alpha)$, so $P(L_{(r)}\le q_\alpha<L_{(s)})=B(s-1)-B(r-1)$.
 
 **Parametric (Gaussian).** If $R_p \sim N(\mu_p, \sigma_p^2)$ then
 $L \sim N(-\mu_p, \sigma_p^2)$ and
@@ -103,8 +106,9 @@ $$\text{VaR}_\alpha = -\mu_p + \sigma_p z_\alpha, \qquad z_\alpha = \Phi^{-1}(\a
 with $\mu_p = \mathbf{w}^\top\boldsymbol\mu$, $\sigma_p = \sqrt{\mathbf{w}^\top\Sigma\mathbf{w}}$.
 $z_{0.95} \approx 1.645$, $z_{0.975} \approx 1.960$, $z_{0.99} \approx 2.326$.
 Fast and smooth, but underestimates tail risk when returns are fat-tailed
-(excess kurtosis) or skewed. **OPEN (Phase 2):** include $\mu_p$ or set it to 0
-(at a one-day horizon $\mu_p$ is small and noisily estimated).
+(excess kurtosis) or skewed. **DECIDED (Phase 2):** $\mu_p = 0$ is the primary
+specification (small, noisily estimated, and a positive drift would lower the
+risk figure); the with-mean version is a sensitivity.
 
 **Monte Carlo (Gaussian).** Factor $\Sigma = AA^\top$ (Cholesky), draw
 $\mathbf{Z} \sim N(\mathbf{0}, I)$, set $\mathbf{R} = \boldsymbol\mu + A\mathbf{Z}$.
@@ -124,6 +128,10 @@ decomposition, LLN/CLT.
 
 $$\text{ES}_\alpha = \frac{1}{1-\alpha}\int_\alpha^1 \text{VaR}_u \, du,$$
 which equals $\mathbb{E}[L \mid L \ge \text{VaR}_\alpha]$ for continuous $L$.
+
+**DECIDED (Phase 2):** the historical estimator integrates the empirical
+quantile function exactly, with $k=\lceil m\alpha\rceil$:
+$$\widehat{\text{ES}}_\alpha = \frac{(k-m\alpha)L_{(k)} + \sum_{j>k}L_{(j)}}{m(1-\alpha)}.$$
 
 Gaussian closed form: $\text{ES}_\alpha = -\mu_p + \sigma_p \,\dfrac{\varphi(z_\alpha)}{1-\alpha}$.
 
