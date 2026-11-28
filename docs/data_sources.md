@@ -69,8 +69,11 @@ are always labelled SYNTHETIC in file names, column metadata and any chart
 that displays them, and are never substituted for real data without the user
 being told.
 
-## Macroeconomic data (Phase 5, optional)
+## Macroeconomic data (Phase 5)
 
-To be decided. Requirements: publicly accessible, terms of use permit
-research use, and a properly sourced pre-release expectation for every CPI
-release used. Not started.
+| Item | Detail |
+|---|---|
+| US CPI release dates | U.S. Bureau of Labor Statistics, *Consumer Price Index Archived News Releases*, https://www.bls.gov/bls/news-release/cpi.htm, read 2026-11-28 in a browser (command-line requests to BLS and FRED timed out). The release date is encoded in each archived release's file name (`cpi_MMDDYYYY`); checked against the embargo line of the releases for February 2015 (24 Mar 2015), January 2024 (13 Feb 2024) and September 2025 (24 Oct 2025), all embargoed until 8:30 a.m. ET. |
+| Coverage | 142 releases, reference months December 2014 to October 2026, released 2015-01-16 to 2026-11-10. The October 2025 CPI was not published (2025 lapse in federal appropriations); the September 2025 release was delayed to 24 Oct 2025. |
+| Storage and licence | `data/reference/us_cpi_release_dates.csv`, **committed**: BLS material is in the public domain (https://www.bls.gov/opub/copyright-information.htm); BLS is cited as the source as it requests. |
+| Not used | Consensus forecasts (proprietary). The FRED release calendar only starts in 2025. A Cleveland Fed nowcast-based surprise was considered, but no documented public archive of historical nowcasts was found. |

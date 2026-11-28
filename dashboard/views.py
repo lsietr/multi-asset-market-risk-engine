@@ -114,11 +114,14 @@ def overview(a: Analysis, mode: str) -> None:
         chart(pl.allocation_chart(a.exposures, source="Portfolio inputs (sidebar)", mode=mode))
     with right:
         st.subheader("Exposure by asset class")
-        table(a.asset_class_exposure.rename(columns={"weight": "Weight", "exposure_usd": "Exposure (USD)"})
-              .rename_axis("Asset class"),
-              {"Weight": "{:.1%}", "Exposure (USD)": USD})
-        st.caption("Capital allocation, not risk contribution: a 25% bond weight carries far less "
-                   "than 25% of the risk. Risk attribution is added in Phase 5.")
+        vol_share = a.attributions["Volatility"].table["pct_contribution"]
+        risk_by_class = vol_share.groupby(a.exposures["asset_class"]).sum()
+        classes = a.asset_class_exposure.rename(columns={"weight": "Weight", "exposure_usd": "Exposure (USD)"})
+        classes["Share of volatility"] = risk_by_class.reindex(classes.index)
+        table(classes.rename_axis("Asset class"),
+              {"Weight": "{:.1%}", "Exposure (USD)": USD, "Share of volatility": "{:.1%}"})
+        st.caption(f"Capital is not risk: share of portfolio volatility by Euler allocation over the last "
+                   f"{a.inputs.estimation_window} days. See *Risk attribution*.")
 
     st.subheader("What the numbers say")
     gap = gauss.var_pct / hist.var_pct - 1
@@ -181,6 +184,27 @@ def risk_analytics(a: Analysis, mode: str) -> None:
                     "the Gaussian model tends to overstate VaR at 95% and understate it at 99%.")
         table(_risk_display(a.full_sample_risk_table), RISK_FORMATS)
 
+    st.subheader("Fat tails and Monte Carlo")
+    mc = a.mc_table
+    st.markdown(f"A multivariate Student-t fitted to the same window by maximum likelihood has "
+                f"**ν = {a.t_nu:.1f}** degrees of freedom (a normal distribution corresponds to ν → ∞). "
+                f"Monte Carlo uses {mc.attrs['n_sims']:,} simulations (seed {mc.attrs['seed']}) of all five "
+                "assets through the Cholesky factor of the covariance matrix.")
+    show = mc[["closed_form_var", "mc_var", "mc_var_se", "closed_form_es", "mc_es", "mc_es_se", "var_usd", "es_usd"]]
+    show = show.rename(columns={"closed_form_var": "VaR closed form", "mc_var": "VaR Monte Carlo",
+                                "mc_var_se": "VaR std error", "closed_form_es": "ES closed form",
+                                "mc_es": "ES Monte Carlo", "mc_es_se": "ES std error",
+                                "var_usd": "VaR MC (USD)", "es_usd": "ES MC (USD)"})
+    show.index = show.index.set_names(["Model", "Confidence"]).set_levels([lv(x) for x in show.index.levels[1]], level=1)
+    show.attrs = {}
+    table(show, {"VaR closed form": PCT, "VaR Monte Carlo": PCT, "VaR std error": "{:.4%}",
+                 "ES closed form": PCT, "ES Monte Carlo": PCT, "ES std error": "{:.4%}",
+                 "VaR MC (USD)": USD, "ES MC (USD)": USD})
+    st.caption("For a linear portfolio the simulated loss is exactly normal (or t), so Monte Carlo must agree with "
+               "the closed form within a few standard errors; that agreement is the validation. Simulation "
+               "becomes necessary for non-linear positions such as options. With the same variance, the "
+               "Student-t gives a lower VaR at 95% but a higher VaR and ES deeper in the tail.")
+
     lvl = st.selectbox("Confidence level for the loss distribution", a.inputs.confidence_levels,
                        index=len(a.inputs.confidence_levels) - 1, format_func=lv,
                        key="risk_level")
@@ -240,6 +264,12 @@ def backtesting(a: Analysis, mode: str) -> None:
     st.caption(f"{len(f.var)} one-day-ahead forecasts from {f.var.index[0]:%d %b %Y} to {f.var.index[-1]:%d %b %Y}. "
                f"Each uses only the {f.window} returns before the forecast day (no look-ahead). "
                "An exception is a day whose loss exceeds that day's VaR.")
+    for note in a.backtest_notes:
+        st.info(note)
+    if a.t_nu_history is not None:
+        h = a.t_nu_history
+        st.caption(f"Student-t: ν re-estimated every day on the previous {f.window} days "
+                   f"(median {h.median():.1f}, range {h.min():.1f}–{h.max():.1f}).")
     lvl = st.selectbox("Confidence level", a.inputs.confidence_levels, index=len(a.inputs.confidence_levels) - 1,
                        format_func=lv, key="bt_level")
     chart(pl.var_backtest_chart(f, lvl, source=a.source, mode=mode))
@@ -377,3 +407,106 @@ def stress_testing(a: Analysis, mode: str, *, asset_names: Mapping[str, str], ra
             st.caption(f"{t}: {rs.note} Published convexity is quoted divided by 100. Source: {rs.url}")
         st.caption("Limitations: parallel shifts only; ignores curve twists, the passage of time (carry and "
                    "roll-down) and the change in duration as yields move.")
+
+
+# ---------------------------------------------------------------------------
+# Risk attribution
+# ---------------------------------------------------------------------------
+
+def risk_attribution(a: Analysis, mode: str, *, asset_names: Mapping[str, str]) -> None:
+    from risk_engine.attribution import capital_vs_risk
+
+    data_banner(a)
+    st.title("Risk attribution")
+    st.caption(f"Euler allocation on the last {a.inputs.estimation_window} trading days. Each asset's component "
+               "contribution is its weight times the marginal effect of that weight on the risk measure; the "
+               "components add up exactly to the portfolio figure.")
+    c = st.columns(2)
+    family = c[0].selectbox("Risk measure", ["Volatility", "Historical ES", "Gaussian ES", "Student-t ES",
+                                             "Gaussian VaR"], index=1, key="att_measure")
+    lvl = c[1].selectbox("Confidence level", a.inputs.confidence_levels,
+                         index=a.inputs.confidence_levels.index(0.975) if 0.975 in a.inputs.confidence_levels
+                         else len(a.inputs.confidence_levels) - 1,
+                         format_func=lv, key="att_level", disabled=family == "Volatility")
+    key = family if family == "Volatility" else f"{family} {lvl}"
+    att = a.attributions[key]
+    compare = [att] if family == "Volatility" else [a.attributions["Volatility"], att]
+    shares = capital_vs_risk(compare)
+    chart(pl.risk_contribution_chart(shares, source=a.source, mode=mode,
+                                     title=f"Capital vs risk: {att.measure}"))
+
+    unit = "annualised" if family == "Volatility" else "one-day"
+    t = att.table.copy()
+    if family == "Volatility":
+        t[["mcr", "ccr"]] *= np.sqrt(252)
+    t.insert(0, "Asset", [asset_names.get(x, x) for x in t.index])
+    t["ccr_usd"] = t["ccr"] * a.inputs.portfolio_value
+    total = pd.DataFrame({"Asset": ["Portfolio"], "weight": [t["weight"].sum()], "mcr": [np.nan],
+                          "ccr": [t["ccr"].sum()], "pct_contribution": [t["pct_contribution"].sum()],
+                          "ccr_usd": [t["ccr_usd"].sum()]}, index=["Total"])
+    t = pd.concat([t, total])
+    t = t.rename(columns={"weight": "Weight", "mcr": f"Marginal ({unit})", "ccr": f"Component ({unit})",
+                          "pct_contribution": "Share of risk", "ccr_usd": "Component (USD)"})
+    table(t, {"Weight": "{:.1%}", f"Marginal ({unit})": PCT, f"Component ({unit})": PCT,
+              "Share of risk": "{:.1%}", "Component (USD)": USD})
+    portfolio_total = att.total * (np.sqrt(252) if family == "Volatility" else 1.0)
+    st.caption(f"Reconciliation: components sum to {t.loc['Total', f'Component ({unit})']:.4%}; the portfolio "
+               f"{att.measure} is {portfolio_total:.4%} (difference {abs(att.reconciliation_error):.1e}).")
+    st.markdown(
+        "- **Marginal contribution**: the change in the risk measure per unit increase in that weight, others "
+        "held fixed. Valid for small changes only.\n"
+        "- **Zero-mean Gaussian and Student-t models** give the same percentage split as volatility, because each "
+        "is a constant multiple of portfolio volatility. **Historical ES** differs: it is each asset's average "
+        "loss on the portfolio's worst days, so it reflects how assets behave in the tail.\n"
+        "- A **negative** contribution means the asset reduced portfolio risk over this window (a hedge).")
+
+
+# ---------------------------------------------------------------------------
+# Macro: CPI release days
+# ---------------------------------------------------------------------------
+
+def cpi_releases(a: Analysis, mode: str) -> None:
+    data_banner(a)
+    st.title("Macro: CPI release days")
+    st.caption("Exploratory. Are daily returns more volatile on the days the US Consumer Price Index is published? "
+               "No market expectation is used, so no inflation 'surprise' is measured, and nothing here "
+               "establishes cause and effect.")
+    for note in a.cpi_notes:
+        st.info(note)
+    if a.cpi_comparison is None:
+        return
+    al = a.cpi_alignment
+    rolled = al[al["rolled"]]
+    st.markdown(f"**{len(al)} releases** in the sample, from the BLS archive of CPI news releases. Releases are "
+                "embargoed until 8:30 a.m. ET, before the stock market opens, so the release-day close-to-close "
+                "return contains the reaction."
+                + (f" {len(rolled)} releases fell on market holidays "
+                   f"({', '.join(f'{d:%d %b %Y}' for d in rolled['release_date'])}) and are assigned to the next "
+                   "trading day." if len(rolled) else ""))
+
+    periods = list(a.cpi_comparison.index.get_level_values("period").unique())
+    period = st.radio("Period", periods, horizontal=True, key="cpi_period")
+    t = a.cpi_comparison.xs(period, level="period")
+    show = t[["release_days", "other_days", "std_release", "std_other", "std_ratio", "abs_ratio",
+              "welch_abs_p", "brown_forsythe_p", "placebo_ratio", "placebo_p"]].astype(float)
+    show.columns = ["Release days", "Other days", "Std dev, release", "Std dev, other", "Std ratio",
+                    "Mean |R| ratio", "Welch p (|R|)", "Brown–Forsythe p", "Placebo ratio", "Placebo p"]
+    show.index.name = "Series"
+    table(show, {"Release days": "{:.0f}", "Other days": "{:.0f}", "Std dev, release": PCT,
+                 "Std dev, other": PCT, "Std ratio": "{:.2f}", "Mean |R| ratio": "{:.2f}",
+                 "Welch p (|R|)": "{:.4f}", "Brown–Forsythe p": "{:.4f}", "Placebo ratio": "{:.2f}",
+                 "Placebo p": "{:.4f}"})
+    st.caption("Ratios above 1 mean larger moves on release days. Welch's t-test compares mean absolute returns; "
+               "the Brown–Forsythe test compares variances and is robust to fat tails. The **placebo** test "
+               "compares each release day with random non-release days from the same calendar month (2,000 draws, "
+               "one-sided; the smallest attainable p is 0.0005), so it controls for the volatility regime. The "
+               "period split at 2021 is an exploratory calendar choice.")
+
+    series = st.selectbox("Series for the event-window profile", list(a.cpi_profiles), key="cpi_series")
+    chart(pl.event_profile_chart(a.cpi_profiles[series], series=series,
+                                 source=f"{a.source}; CPI release dates: U.S. Bureau of Labor Statistics", mode=mode))
+    st.markdown(
+        "**How to read this.** Daily returns are not independent (volatility clusters), so p-values are "
+        "approximate. Many tests are run (6 series × 3 periods × 3 tests), so a few small p-values are expected "
+        "by chance alone: with 54 tests at 5%, about 3 false positives. Only results that are strong and "
+        "consistent across periods deserve attention. Other news can fall on the same days.")

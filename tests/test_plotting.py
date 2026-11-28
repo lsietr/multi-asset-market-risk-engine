@@ -116,3 +116,30 @@ def test_dark_mode_and_bad_mode(rp):
 ])
 def test_format_usd(x, signed, expected):
     assert pl.format_usd(x, signed) == expected
+
+
+def test_phase5_figures(md, weights):
+    from risk_engine.attribution import capital_vs_risk, historical_es_attribution, volatility_attribution
+    from risk_engine.macro import event_window_profile
+
+    rets = md.simple_returns.iloc[-250:]
+    shares = capital_vs_risk([volatility_attribution(pf.covariance_matrix(rets), weights),
+                              historical_es_attribution(rets, weights, 0.975)])
+    fig = pl.risk_contribution_chart(shares, source=SRC)
+    assert_labelled(fig)
+    assert [t.name for t in fig.data][0] == "Capital (weight)"
+    assert fig.data[0].marker.color == pl.THEMES["light"]["muted"]      # capital is the grey reference
+    assert sum(fig.data[0].x) == pytest.approx(100.0)
+
+    est = pd.DataFrame({"estimate": [0.0201, 0.0199, 0.0200], "se": [4e-4, 1e-4, 2.5e-5]},
+                       index=[1_000, 16_000, 256_000])
+    conv = pl.mc_convergence_chart(est, 0.02, label="VaR 99%", source=SRC)
+    assert_labelled(conv)
+    assert conv.layout.xaxis.type == "log"
+
+    events = md.simple_returns.index[20::21]
+    prof = event_window_profile(md.simple_returns["SPY"], events, window=3)
+    ev = pl.event_profile_chart(prof, series="SPY", source=SRC)
+    assert_labelled(ev)
+    assert list(ev.data[0].x) == [-3, -2, -1, 0, 1, 2, 3]
+    assert ev.data[0].marker.color[3] == pl.THEMES["light"]["series"][0]   # day 0 emphasised

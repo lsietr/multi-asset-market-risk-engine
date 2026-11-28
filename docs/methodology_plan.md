@@ -119,6 +119,26 @@ the only difference is sampling error, which shrinks like $1/\sqrt{n}$. This
 is a built-in correctness check. MC becomes useful once we change the
 distribution (e.g. Student-$t$) or include non-linear instruments.
 
+**DECIDED (Phase 5, owner approved).** Zero mean, window sample covariance,
+100,000 simulations with seed 42; VaR/ES from the simulated losses with the
+same order-statistic and tail-integral estimators as historical simulation.
+Monte Carlo standard errors by batch means (20 batches, each required to hold
+at least 10 tail draws), plus an order-statistic interval for VaR. Validated
+against the closed forms: over 300 independent seeds the mean error is
+indistinguishable from zero and the estimated standard error matches the
+actual spread of the errors.
+
+**Student-$t$ sensitivity (DECIDED, Phase 5).**
+$\mathbf R = \sqrt{(\nu-2)/\nu}\;A\mathbf Z/\sqrt{W/\nu}$, $W\sim\chi^2_\nu$, so
+$\operatorname{Cov}(\mathbf R)=\Sigma$. Then $\mathbf w^\top\mathbf R$ is $t_\nu$
+with scale $s=\sigma_p\sqrt{(\nu-2)/\nu}$:
+$\text{VaR}=s\,t_\nu^{-1}(\alpha)$,
+$\text{ES}=s\,g_\nu(q)(\nu+q^2)/((\nu-1)(1-\alpha))$, with $q=t_\nu^{-1}(\alpha)$
+and $g_\nu$ the $t_\nu$ density. $\nu$ is estimated by maximum likelihood with
+location 0 and covariance fixed at $\Sigma$ (a one-dimensional profile
+likelihood in the Mahalanobis distances), bounded to $[2.1, 500]$, and
+re-estimated daily in the backtest.
+
 *Prerequisites:* quantile functions, normal distribution, Cholesky
 decomposition, LLN/CLT.
 
@@ -222,26 +242,42 @@ probability** to it. P&L is in USD and negative for a loss.
 
 ---
 
-## 8. Module F — Risk attribution (Phase 5)
+## 8. Module F — Risk attribution (DECIDED — Phase 5, owner approved)
 
-$\sigma_p(\mathbf{w}) = \sqrt{\mathbf{w}^\top\Sigma\mathbf{w}}$ is homogeneous of
-degree 1, so by **Euler's theorem**
-$\sigma_p = \sum_i w_i\,\partial\sigma_p/\partial w_i$. Hence
-$$\text{MCR}_i = \frac{(\Sigma\mathbf{w})_i}{\sigma_p}, \quad \text{CCR}_i = w_i\,\text{MCR}_i, \quad \sum_i \text{CCR}_i = \sigma_p.$$
-Capital weights and risk contributions differ because a high-volatility,
-highly correlated asset (equities) contributes more risk per dollar than a
-low-volatility or diversifying one (Treasuries, gold).
+For a risk measure positively homogeneous of degree 1,
+$\rho(c\mathbf w)=c\rho(\mathbf w)$, **Euler's theorem** gives
+$\rho=\sum_i w_i\,\partial\rho/\partial w_i$:
+$\text{MCR}_i=\partial\rho/\partial w_i$, $\text{CCR}_i=w_i\text{MCR}_i$,
+$\sum_i\text{CCR}_i=\rho$ exactly (checked in code to $10^{-10}$).
+
+- Volatility: $\text{MCR}=\Sigma\mathbf w/\sigma_p$.
+- Gaussian or Student-$t$ VaR/ES: $\rho=-\mathbf w^\top\boldsymbol\mu+k\sigma_p$,
+  $\text{MCR}=-\boldsymbol\mu+k\Sigma\mathbf w/\sigma_p$. With zero mean the
+  percentage split equals the volatility split.
+- Historical ES: order the scenario days by *portfolio* loss and apply the
+  ES tail weights $\omega_j$ to each asset's loss,
+  $\text{CCR}_i=\sum_j\omega_j(-w_iR_{i,(j)})$: each asset's average loss on the
+  portfolio's worst days. Adds up exactly to historical ES.
+
+MCR is a partial derivative (others fixed), valid for small changes.
 
 ---
 
-## 9. Module G — Inflation announcements (Phase 5, optional, exploratory)
+## 9. Module G — CPI release days (DECIDED — Phase 5, owner approved; exploratory)
 
-A **surprise** is $\text{actual} - \text{pre-release expectation}$, not the
-change in CPI. Consensus survey data (e.g. from commercial terminals) is
-typically proprietary. Candidate public sources must be checked for
-availability and terms of use before any work starts; if only a model-based
-nowcast is available, results are labelled "nowcast-based surprises", not
-"consensus surprises". No causal claims. No data from any previous employer.
+Question: are daily returns more volatile on US CPI release days? No market
+expectation is used, so no surprise is measured (consensus surveys are
+proprietary; no documented public archive of historical Cleveland Fed
+nowcasts was found). Release dates: BLS archive (public domain), 142 releases
+2015-01-16 to 2026-11-10. Releases are embargoed to 8:30 a.m. ET, before the
+NYSE open, so the release-day close-to-close return contains the reaction;
+releases on market holidays (Good Friday 2017 and 2020) roll to the next
+trading day. Tests: Welch's t-test on $|R|$, Brown–Forsythe test of
+variances, and a **month-matched placebo test** (random non-release days
+from the same calendar month, 2,000 draws) that controls for volatility
+regimes. Exploratory split at 2021-01-01. Caveats: dependence (volatility
+clustering), multiple testing, other same-day news; no causal claims; no
+employer or proprietary data.
 
 ---
 
@@ -276,4 +312,7 @@ nowcast is available, results are labelled "nowcast-based surprises", not
 - Christoffersen, P. (1998). Evaluating interval forecasts. *International Economic Review*, 39(4).
 - Jorion, P. (2007). *Value at Risk: The New Benchmark for Managing Financial Risk*, 3rd ed. McGraw-Hill.
 - Kupiec, P. (1995). Techniques for verifying the accuracy of risk measurement models. *Journal of Derivatives*, 3(2).
-- McNeil, A., Frey, R. and Embrechts, P. (2015). *Quantitative Risk Management*, revised ed. Princeton University Press.
+- McNeil, A., Frey, R. and Embrechts, P. (2015). *Quantitative Risk Management*, revised ed. Princeton University Press. (Student-t ES formula.)
+- Tasche, D. (1999). Risk contributions and performance measurement. Working paper, Technische Universität München. (Euler allocation.)
+- Tasche, D. (2008). Capital allocation to business units and sub-portfolios: the Euler principle. In A. Resti (ed.), *Pillar II in the New Basel Accord*. Risk Books.
+- Brown, M. B. and Forsythe, A. B. (1974). Robust tests for the equality of variances. *Journal of the American Statistical Association*, 69(346).

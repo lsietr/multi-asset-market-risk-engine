@@ -30,7 +30,12 @@ If R ~ N(mu, sigma^2) then L ~ N(-mu, sigma^2) and
 The primary specification sets mu = 0; the with-mean version is a
 sensitivity check.
 
-Monte Carlo VaR is added in Phase 5.
+Parametric Student-t (Phase 5)
+------------------------------
+If R = mu + s * T with T ~ t_nu (standard Student-t), then
+    VaR_alpha = -mu + s * t_nu^{-1}(alpha).
+With a covariance-matched scale, s = sigma * sqrt((nu - 2) / nu), so that
+Var(R) = sigma^2 for nu > 2. Monte Carlo VaR is in ``monte_carlo.py``.
 """
 
 from __future__ import annotations
@@ -175,3 +180,27 @@ def parametric_var(
     """
     mu, sigma = estimate_moments(returns, include_mean)
     return gaussian_var(mu, sigma, alpha)
+
+
+# ---------------------------------------------------------------------------
+# Parametric (Student-t)
+# ---------------------------------------------------------------------------
+
+def _check_t(mu: float, scale: float, nu: float) -> None:
+    if not (math.isfinite(mu) and math.isfinite(scale)) or scale < 0:
+        raise ConfigError(f"need finite mu and scale >= 0, got mu={mu}, scale={scale}")
+    if not (math.isfinite(nu) and nu > 2):
+        raise ConfigError(f"degrees of freedom must exceed 2 (finite variance), got {nu}")
+
+
+def t_scale_from_sigma(sigma: float, nu: float) -> float:
+    """Scale s of a Student-t with nu > 2 degrees of freedom and standard deviation sigma."""
+    _check_t(0.0, sigma, nu)
+    return float(sigma * math.sqrt((nu - 2.0) / nu))
+
+
+def student_t_var(mu: float, scale: float, nu: float, alpha: float) -> float:
+    """VaR of L = -R when R = mu + scale * T, T ~ t_nu: -mu + scale * t_nu^{-1}(alpha)."""
+    alpha = validate_confidence_level(alpha)
+    _check_t(mu, scale, nu)
+    return float(-mu + scale * stats.t.ppf(alpha, nu))

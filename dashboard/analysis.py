@@ -14,7 +14,21 @@ from typing import Any
 import pandas as pd
 
 from risk_engine import portfolio as pf
+from risk_engine.attribution import (
+    Attribution,
+    elliptical_attribution,
+    historical_es_attribution,
+    volatility_attribution,
+)
 from risk_engine.backtesting import VaRForecasts, backtest_summary, rolling_exception_count, rolling_var_forecasts
+from risk_engine.macro import (
+    align_release_days,
+    comparison_by_period,
+    event_window_profile,
+    load_cpi_release_dates,
+    matched_placebo_test,
+)
+from risk_engine.monte_carlo import combine_forecasts, fit_t_dof, model_comparison_table, rolling_student_t_forecasts
 from risk_engine.config import (
     VALID_REBALANCING,
     validate_confidence_level,
@@ -144,6 +158,16 @@ class Analysis:
     exception_counts: pd.DataFrame | None     # 99% only (Basel reference)
     stress: list[StressResult]
     stress_notes: list[str] = field(default_factory=list)
+    # Phase 5
+    t_nu: float = float("nan")                            # Student-t dof on the estimation window
+    t_nu_history: pd.Series | None = None                 # rolling dof used in the backtest
+    mc_table: pd.DataFrame | None = None                  # closed form vs Monte Carlo
+    attributions: dict[str, Attribution] = field(default_factory=dict)
+    backtest_notes: list[str] = field(default_factory=list)
+    cpi_comparison: pd.DataFrame | None = None
+    cpi_profiles: dict[str, pd.DataFrame] = field(default_factory=dict)
+    cpi_alignment: pd.DataFrame | None = None
+    cpi_notes: list[str] = field(default_factory=list)
 
     @property
     def window_returns(self) -> pd.Series:
@@ -158,8 +182,11 @@ def run_analysis(
     asset_classes: Mapping[str, str],
     stress_config: Mapping[str, Any],
     significance: float = 0.05,
+    mc_settings: Mapping[str, Any] | None = None,
+    macro_settings: Mapping[str, Any] | None = None,
 ) -> Analysis:
     """Compute every dashboard figure from one dataset and one set of inputs."""
+    mc = {"n_simulations": 100_000, "random_seed": 42, "n_batches": 20, **(mc_settings or {})}
     w = inputs.weight_series
     rets = market.simple_returns
     rp = pf.portfolio_returns(rets, w, inputs.rebalancing)
@@ -170,6 +197,14 @@ def run_analysis(
     levels = list(inputs.confidence_levels)
 
     forecasts = rolling_var_forecasts(rp, inputs.backtest_window, levels)
+    backtest_notes: list[str] = []
+    nu_history = None
+    if inputs.rebalancing == "daily_rebalanced":
+        t_fc, nu_history = rolling_student_t_forecasts(rets, w, inputs.backtest_window, levels)
+        forecasts = combine_forecasts(forecasts, t_fc)
+    else:
+        backtest_notes.append("The Student-t model is backtested for daily-rebalanced weights only "
+                              "(its forecasts use today's constant weights).")
     exc = forecasts.exceptions()
     has_99 = any(abs(a - 0.99) < 1e-12 for a in levels)
     counts = (rolling_exception_count(exc.xs(0.99, level="alpha", axis=1), 250) if has_99 else None)
@@ -189,6 +224,41 @@ def run_analysis(
                 results.append(run_historical(sc, market.prices, w, inputs.portfolio_value))
             except InsufficientDataError as exc_:
                 notes.append(f"{sc.name}: skipped ({exc_}).")
+
+    window_rets = rets.iloc[-W:]
+    cov = pf.covariance_matrix(window_rets)
+    nu = fit_t_dof(window_rets).nu
+    attributions: dict[str, Attribution] = {"Volatility": volatility_attribution(cov, w)}
+    for a in levels:
+        attributions[f"Gaussian VaR {a}"] = elliptical_attribution(cov, w, a, "VaR")
+        attributions[f"Gaussian ES {a}"] = elliptical_attribution(cov, w, a, "ES")
+        attributions[f"Student-t ES {a}"] = elliptical_attribution(cov, w, a, "ES", nu=nu)
+        attributions[f"Historical ES {a}"] = historical_es_attribution(window_rets, w, a)
+
+    cpi_comparison, cpi_profiles, cpi_alignment, cpi_notes = None, {}, None, []
+    if market.is_synthetic:
+        cpi_notes.append("The CPI release-day analysis is disabled on synthetic data: simulated returns "
+                         "cannot react to real announcements.")
+    elif macro_settings is not None:
+        try:
+            releases = load_cpi_release_dates(macro_settings.get("cpi_release_dates_path"))
+            table = rets.copy()
+            table.insert(0, "Portfolio", rp)
+            cpi_alignment = align_release_days(releases["release_date"], table.index)
+            cpi_comparison = comparison_by_period(table, releases["release_date"], macro_settings["regime_split"])
+            placebo = []
+            for period in cpi_comparison.index.get_level_values("period").unique():
+                start, end = (pd.Timestamp(x) for x in period.split(" to "))
+                for col in table.columns:
+                    res = matched_placebo_test(table.loc[start:end, col], releases["release_date"],
+                                               n_draws=2_000, seed=0)
+                    placebo.append({"period": period, "series": col, "placebo_ratio": res["ratio"],
+                                    "placebo_p": res["p_value"]})
+            cpi_comparison = cpi_comparison.join(pd.DataFrame(placebo).set_index(["period", "series"]))
+            k = int(macro_settings.get("event_window_days", 5))
+            cpi_profiles = {c: event_window_profile(table[c], releases["release_date"], k) for c in table.columns}
+        except RiskEngineError as exc_:
+            cpi_notes.append(f"CPI analysis unavailable: {exc_}")
 
     return Analysis(
         inputs=inputs, market=market, source=source_label(market),
@@ -211,6 +281,17 @@ def run_analysis(
         exception_counts=counts,
         stress=results,
         stress_notes=notes,
+        t_nu=nu,
+        t_nu_history=nu_history,
+        mc_table=model_comparison_table(window_rets, w, levels, inputs.portfolio_value,
+                                        n_sims=int(mc["n_simulations"]), seed=int(mc["random_seed"]),
+                                        n_batches=int(mc["n_batches"])),
+        attributions=attributions,
+        backtest_notes=backtest_notes,
+        cpi_comparison=cpi_comparison,
+        cpi_profiles=cpi_profiles,
+        cpi_alignment=cpi_alignment,
+        cpi_notes=cpi_notes,
     )
 
 

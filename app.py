@@ -65,6 +65,10 @@ def analysis(source: str, inputs: DashboardInputs):
         asset_names=cfg["portfolio"]["asset_names"], asset_classes=cfg["portfolio"]["asset_classes"],
         stress_config=stress_config(),
         significance=cfg.get("backtest", {}).get("test_significance_level", 0.05),
+        mc_settings=cfg.get("monte_carlo", {}),
+        macro_settings={**cfg.get("macro", {}),
+                        "cpi_release_dates_path": PROJECT_ROOT / cfg["macro"]["cpi_release_dates"]}
+        if "macro" in cfg else None,
     )
 
 
@@ -143,6 +147,10 @@ def main() -> None:
                 url_path="backtesting"),
         st.Page(lambda: views.stress_testing(a, mode, asset_names=names, rate_sensitivities=rates),
                 title="Stress testing", icon=":material/bolt:", url_path="stress"),
+        st.Page(lambda: views.risk_attribution(a, mode, asset_names=names), title="Risk attribution",
+                icon=":material/donut_small:", url_path="attribution"),
+        st.Page(lambda: views.cpi_releases(a, mode), title="Macro: CPI releases", icon=":material/event:",
+                url_path="macro"),
     ]
     st.navigation(pages, position="top").run()
 
