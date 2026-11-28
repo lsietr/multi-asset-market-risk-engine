@@ -1,8 +1,8 @@
 # Multi-Asset Portfolio Market Risk Engine
 
-> **Status: Phase 6 complete — research report, figures, screenshots and release
-> preparation.** The repository is local and unpublished; publication awaits the
-> owner's approval (see [docs/deployment.md](docs/deployment.md)).
+> **Status: complete (Phases 0–6)** — data pipeline, VaR/ES, backtesting, stress
+> testing, Monte Carlo, risk attribution, an exploratory CPI study, a Streamlit
+> dashboard and a research report. 315 automated tests.
 
 An educational, reproducible Python engine that measures, validates and
 communicates the market risk of a hypothetical USD 1,000,000 multi-asset ETF
@@ -211,6 +211,14 @@ locally. It is **not** redistributed in this repository. The only committed
 data are our own synthetic series and the public-domain BLS CPI release
 dates in `data/reference/`.
 
+## Licence
+
+Code and documentation are released under the [MIT Licence](LICENSE). The
+licence covers this repository's own content only: market data are **not**
+included and remain subject to their providers' terms (Yahoo Finance data are
+downloaded by each user for personal use); BLS CPI release dates are public
+domain; IEF duration and convexity are cited from the issuer's public page.
+
 ## Roadmap
 
 - [x] Phase 0 — Environment and architecture
@@ -220,4 +228,4 @@ dates in `data/reference/`.
 - [x] Phase 4 — Stress testing and Streamlit dashboard
 - [x] Phase 5 — Monte Carlo VaR, risk attribution, macro extension
 - [x] Phase 6 — Research report and release preparation
-- [ ] Publication (awaiting the owner's approval)
+- [x] Release preparation (MIT licence, publication checklist)

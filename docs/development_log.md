@@ -491,3 +491,22 @@ figure was inspected.
 
 Publication (remote, push, deployment), licence choice, commit-email
 rewrite, author name on the report.
+
+---
+
+## 2026-11-28 — Release preparation
+
+### Decisions (owner)
+
+- Licence **MIT**; repository to be **public**; keep the existing commit
+  author address (no history rewrite); no personal name on the report.
+- The MIT copyright line uses the handle already shown as the commit author.
+
+### Checks
+
+- Audit of tracked files: no absolute local paths, e-mail addresses or
+  secrets; no downloaded market data (only the synthetic series and the
+  public-domain CPI release dates); notebooks without outputs.
+- The GitHub CLI is not installed, so the empty GitHub repository is created
+  by the owner in the browser; adding the remote and pushing wait for the
+  owner's explicit go-ahead.

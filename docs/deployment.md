@@ -1,7 +1,8 @@
 # Running, Sharing and Deploying
 
-*Status: Phase 6. Nothing has been published: there is no Git remote and no
-deployment. Publication happens only with the owner's explicit approval.*
+*Status: release prepared (MIT licence, public repository planned). No
+deployment of the dashboard; any public deployment must use the
+synthetic-only mode below.*
 
 ## 1. Run locally (the primary way to use the engine)
 
@@ -58,18 +59,24 @@ approved**; check the platform's current documentation first):
 5. Open the app and confirm the SYNTHETIC banner and the absence of the
    download button before sharing the link.
 
-## 4. Pre-publication checklist (owner decisions marked)
+## 4. Pre-publication checklist
 
-- [ ] **Owner:** approve publication and choose the repository visibility.
-- [ ] **Owner:** choose a licence (none is included yet; without one, others
-      may view but not reuse the code).
-- [ ] **Owner:** provide the GitHub no-reply address. Commits currently use
-      the address in the repository-local Git configuration; before the first
-      push the history should be rewritten to the no-reply address (this
-      changes every commit hash, so the `v0.x` tags must be re-created).
-- [ ] `git ls-files data/raw data/processed` lists only `.gitkeep` files.
-- [ ] `pytest` passes, including the hygiene test that notebooks have no
+- [x] **Owner:** publish as a **public** GitHub repository (decided 2026-11-28).
+- [x] **Owner:** licence: **MIT** (`LICENSE`, copyright holder `lserpietri`).
+- [x] **Owner:** commit author email: keep the existing address (owner's
+      choice; it is visible in the public commit history).
+- [x] **Owner:** no personal name on the research report.
+- [x] `git ls-files data/raw data/processed` lists only `.gitkeep` files.
+- [x] No absolute local paths, e-mail addresses or secrets in tracked files
+      (`.env`, `.streamlit/secrets.toml` and key files are git-ignored).
+- [x] `pytest` passes, including the hygiene test that notebooks have no
       outputs.
-- [ ] No secrets or credentials in the repository (`.env`,
-      `.streamlit/secrets.toml` and key files are git-ignored).
-- [ ] Add your name to the research report if you want it attributed.
+
+To publish: create an **empty** repository on GitHub (no README, licence or
+`.gitignore`, which would conflict with the local history), then
+
+```bash
+git remote add origin https://github.com/<account>/multi-asset-market-risk-engine.git
+git push -u origin main
+git push origin --tags
+```
